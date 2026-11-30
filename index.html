@@ -22803,8 +22803,6 @@
             all.forEach(e => { (byDoc[e.docId] = byDoc[e.docId] || []).push(e); });
             const docIds = Object.keys(byDoc);
 
-            if (!confirm(`Apply ${all.length} change(s) across ${docIds.length} module(s)?`)) return;
-
             window.__applyingBatch = true;
             const okEntries = [];
             const failedDocs = [];
