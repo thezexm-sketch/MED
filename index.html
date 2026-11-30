@@ -7599,6 +7599,27 @@
                 </div>
 
                 <div id="admin-panel-users">
+                    <div id="admin-manage-admins-box"
+                        style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:1rem;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                            <div style="font-size:0.86rem; font-weight:700; color:var(--text-light); display:flex; align-items:center; gap:6px;">
+                                <i class="ri-shield-user-line" style="color:var(--accent);"></i> Admin Accounts
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px; min-width:240px;">
+                                <input id="admin-add-admin-input" type="text"
+                                    placeholder="Username (e.g. testuser4821), email, or UID"
+                                    onkeydown="if(event.key==='Enter'){event.preventDefault();adminAddAdminByQuery();}"
+                                    style="flex:1; padding:6px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-darker); color:var(--text-light); font-size:0.84rem;">
+                                <button onclick="adminAddAdminByQuery()" id="admin-add-admin-btn"
+                                    style="padding:6px 14px; border-radius:8px; border:1px solid rgba(16,185,129,0.4); background:rgba(16,185,129,0.15); color:var(--accent); font-weight:700; font-size:0.82rem; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+                                    <i class="ri-user-add-line"></i> Add Admin
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-current-admins-list" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                            <span style="font-size:0.78rem; color:var(--text-gray);">Loading admins...</span>
+                        </div>
+                    </div>
                     <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem; flex-wrap:wrap;">
                         <input id="admin-search" type="text"
                             placeholder="search by uid , name or email to find the user"
@@ -8430,10 +8451,70 @@
         window.orderBy = orderBy;
         window.addDoc = addDoc;
 
-        const ADMIN_UIDS = ['6fkQvfQYN4WvOIbcbBuWivqVvtd2', 'Ztl2Cl80hhezE5GxLp4TXjrxSz82', 'UT3XUGOyn8O2G5b2dIayg3aLIPH2'];
+        const SUPER_ADMIN_UIDS = ['6fkQvfQYN4WvOIbcbBuWivqVvtd2', 'Ztl2Cl80hhezE5GxLp4TXjrxSz82', 'UT3XUGOyn8O2G5b2dIayg3aLIPH2'];
+        const ADMIN_USERNAMES = ['testuser4821'];
+        let DYNAMIC_ADMIN_UIDS = [];
+        let DYNAMIC_ADMIN_DETAILS = {};
+        try {
+            const cachedAdmins = JSON.parse(localStorage.getItem('medStorm_dynamic_admins') || 'null');
+            if (cachedAdmins && Array.isArray(cachedAdmins.uids)) {
+                DYNAMIC_ADMIN_UIDS = cachedAdmins.uids;
+                DYNAMIC_ADMIN_DETAILS = cachedAdmins.details || {};
+            }
+        } catch (e) { }
+        const ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS])];
+        window.SUPER_ADMIN_UIDS = SUPER_ADMIN_UIDS;
         window.ADMIN_UIDS = ADMIN_UIDS;
+        window.DYNAMIC_ADMIN_DETAILS = DYNAMIC_ADMIN_DETAILS;
+        window._currentUserIsAdmin = false;
+        window.isSuperAdminUID = function (uid) {
+            return !!(uid && SUPER_ADMIN_UIDS.includes(uid));
+        };
         window.isAdminUID = function (uid) {
-            return !!(uid && ADMIN_UIDS.includes(uid));
+            if (!uid) return false;
+            if (SUPER_ADMIN_UIDS.includes(uid) || DYNAMIC_ADMIN_UIDS.includes(uid)) return true;
+            if (uid === window.currentUserId && window._currentUserIsAdmin) return true;
+            return false;
+        };
+        window.syncAdminNavVisibility = function () {
+            const adminNav = document.getElementById('nav-admin');
+            if (adminNav) {
+                adminNav.style.display = window.isAdminUID(window.currentUserId) ? 'flex' : 'none';
+            }
+        };
+        window.fetchDynamicAdmins = async function () {
+            try {
+                if (!window.db || !window.doc) return;
+                const ref = window.doc(window.db, 'content', 'admins');
+                let snap = null;
+                try {
+                    snap = window.getDocFromServer ? await window.getDocFromServer(ref) : await window.getDoc(ref);
+                } catch (e) {
+                    snap = await window.getDoc(ref);
+                }
+                if (snap && snap.exists()) {
+                    const data = snap.data() || {};
+                    DYNAMIC_ADMIN_UIDS = Array.isArray(data.uids) ? data.uids.filter(Boolean) : [];
+                    DYNAMIC_ADMIN_DETAILS = (data.details && typeof data.details === 'object') ? data.details : {};
+                } else {
+                    DYNAMIC_ADMIN_UIDS = [];
+                    DYNAMIC_ADMIN_DETAILS = {};
+                }
+                window.DYNAMIC_ADMIN_DETAILS = DYNAMIC_ADMIN_DETAILS;
+                window.ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS])];
+                try {
+                    localStorage.setItem('medStorm_dynamic_admins', JSON.stringify({
+                        uids: DYNAMIC_ADMIN_UIDS,
+                        details: DYNAMIC_ADMIN_DETAILS
+                    }));
+                } catch (e) { }
+                window.syncAdminNavVisibility();
+                if (typeof window.adminRenderCurrentAdmins === 'function') {
+                    window.adminRenderCurrentAdmins();
+                }
+            } catch (e) {
+                console.warn('fetchDynamicAdmins failed:', e);
+            }
         };
 
         window.defaultAvatar = function (email) {
@@ -9615,13 +9696,12 @@
                     if (lOverlay) lOverlay.style.display = 'none';
                     window.currentUserId = user.uid;
                     window.currentUserEmail = user.email || 'No email';
+                    window._currentUserIsAdmin = false;
                     if (window.updateSubscriptionBadge) window.updateSubscriptionBadge();
                     if (window.updateSyncStatusUI) window.updateSyncStatusUI(localStorage.getItem('medStorm_unsaved_changes') === 'true' ? 'pending' : 'synced');
 
-                    if (window.isAdminUID(user.uid)) {
-                        const adminNav = document.getElementById('nav-admin');
-                        if (adminNav) adminNav.style.display = 'flex';
-                    }
+                    window.syncAdminNavVisibility();
+                    const dynamicAdminsPromise = window.fetchDynamicAdmins ? window.fetchDynamicAdmins() : Promise.resolve();
 
                     const emailDisplay = document.getElementById('profile-page-email');
                     if (emailDisplay) emailDisplay.textContent = user.email;
@@ -9659,10 +9739,21 @@
                     }
 
                     try {
-                        await loadUserData(user, window._authInitialUserSnap);
+                        await Promise.all([
+                            loadUserData(user, window._authInitialUserSnap),
+                            dynamicAdminsPromise
+                        ]);
                     } catch (err) {
                         console.warn("Initial user data load failed, proceeding anyway:", err);
                     }
+                    try {
+                        const initData = (window._authInitialUserSnap && window._authInitialUserSnap.exists()) ? window._authInitialUserSnap.data() : {};
+                        const unameLower = String(initData.username || AppState.username || '').trim().toLowerCase();
+                        if (initData.role === 'admin' || ADMIN_USERNAMES.includes(unameLower)) {
+                            window._currentUserIsAdmin = true;
+                        }
+                        window.syncAdminNavVisibility();
+                    } catch (e) { }
                     lastAdminFieldsRefreshTime = Date.now();
                     lastCloudSyncFocusTime = Date.now();
                     const inActiveQuiz = document.body.classList.contains('focus-mode') ||
@@ -9673,6 +9764,9 @@
                     }
                     if (typeof loadPrivacySetting === 'function') loadPrivacySetting();
                 } else {
+                    window._currentUserIsAdmin = false;
+                    const adminNav = document.getElementById('nav-admin');
+                    if (adminNav) adminNav.style.display = 'none';
                     const lOverlay = document.getElementById('login-overlay');
                     if (lOverlay) lOverlay.style.display = 'flex';
                     const btn = document.getElementById('auth-btn');
@@ -10419,6 +10513,8 @@
                 document.getElementById('module-grid').innerHTML = '';
                 document.getElementById('login-overlay').style.display = 'flex';
                 window.currentUserId = null;
+                window._currentUserIsAdmin = false;
+                if (window.syncAdminNavVisibility) window.syncAdminNavVisibility();
                 if (window.activeUserListener) {
                     window.activeUserListener();
                     window.activeUserListener = null;
@@ -19077,6 +19173,11 @@
 
         async function loadAdminPanel(forceRefresh = false) {
             if (!window.isAdminUID(window.currentUserId)) return;
+            if (window.fetchDynamicAdmins) {
+                window.fetchDynamicAdmins().then(() => adminRenderCurrentAdmins());
+            } else {
+                adminRenderCurrentAdmins();
+            }
             if (!forceRefresh && allAdminUsers.length > 0) {
                 adminFilterUsers();
                 adminRenderReports();
@@ -19090,7 +19191,13 @@
                 refreshBtn.disabled = true;
             }
             try {
-                await Promise.all([loadAdminUsers(), loadAdminFeedback(), loadAdminReports()]);
+                await Promise.all([
+                    window.fetchDynamicAdmins ? window.fetchDynamicAdmins() : Promise.resolve(),
+                    loadAdminUsers(),
+                    loadAdminFeedback(),
+                    loadAdminReports()
+                ]);
+                adminRenderCurrentAdmins();
             } catch (e) {
                 console.error("Admin refresh error:", e);
             } finally {
@@ -19160,6 +19267,17 @@
                         );
                         const userSnap = await window.getDocs(userQ);
                         userSnap.forEach(d => matchedDocs.set(d.id, d.data()));
+                    } catch (err) { }
+
+                    try {
+                        const userLowerQ = window.query(
+                            window.collection(window.db, 'users'),
+                            window.where('usernameLower', '>=', qLower),
+                            window.where('usernameLower', '<=', qLower + '\uf8ff'),
+                            window.limit(20)
+                        );
+                        const userLowerSnap = await window.getDocs(userLowerQ);
+                        userLowerSnap.forEach(d => matchedDocs.set(d.id, d.data()));
                     } catch (err) { }
 
                     if (matchedDocs.size === 0) {
@@ -20279,6 +20397,9 @@
                 const activeSessions = u.activeSessions || [];
                 const now = Date.now();
                 const activeDevices = activeSessions.filter(s => s && s.id && (now - (s.lastActive || 0)) < 24 * 60 * 60 * 1000).length;
+                const isSuperAdmin = !!(window.isSuperAdminUID && window.isSuperAdminUID(u.uid));
+                const isUserAdmin = u.role === 'admin' || !!(window.isAdminUID && window.isAdminUID(u.uid));
+                const safeUserAttr = (u.username || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 return `<div style="display:flex; align-items:center; gap:12px; padding:0.9rem 1.25rem;
                     background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; flex-wrap:wrap;">
                     <img src="${avatar}" style="width:42px; height:42px; border-radius:50%; object-fit:cover; flex-shrink:0;" onerror="this.src='${defAvatar}'">
@@ -20286,7 +20407,7 @@
                         <div style="font-weight:700; color:var(--text-light); font-size:0.95rem;">
                             ${u.username}
                             ${u.leaderboardHidden ? '<span style="font-size:0.7rem; background:rgba(239,68,68,0.15); color:#ef4444; padding:1px 7px; border-radius:999px; margin-left:6px;">Private</span>' : ''}
-                            ${u.role === 'admin' ? '<span style="font-size:0.7rem; background:rgba(16,185,129,0.15); color:#10b981; padding:1px 7px; border-radius:999px; margin-left:4px;">Admin</span>' : ''}
+                            ${isUserAdmin ? '<span style="font-size:0.7rem; background:rgba(16,185,129,0.15); color:#10b981; padding:1px 7px; border-radius:999px; margin-left:4px;">Admin</span>' : ''}
                         </div>
                         <div style="font-size:0.78rem; color:var(--text-gray); margin-top:2px;">
                             ${u.email || 'No email'} &nbsp;·&nbsp; 📱 ${activeDevices} active &nbsp;·&nbsp; 🎓 Year ${u.year || '1'}
@@ -20341,17 +20462,230 @@
                                            color:${isT2 ? 'var(--primary-green)' : 'var(--text-gray)'}; font-weight:600; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;">
                                 <i class="${isT2 ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'}"></i> Term 2 ${isT2 ? 'Active' : 'Inactive'}
                             </button>
-                            <button onclick="adminResetDevices('${u.uid}', '${u.username.replace(/'/g, "\\'")}')" 
+                            <button onclick="adminResetDevices('${u.uid}', '${safeUserAttr}')" 
                                     style="padding:5px 12px; border-radius:8px; border:1px solid var(--primary-red); 
                                            background:rgba(239, 68, 68, 0.05); 
                                            color:var(--primary-red); font-weight:600; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;">
                                 <i class="ri-smartphone-line"></i> Reset Devices
                             </button>
+                            ${isSuperAdmin ? `
+                            <span style="padding:5px 12px; border-radius:8px; border:1px solid rgba(139,92,246,0.35); background:rgba(139,92,246,0.1); color:#a78bfa; font-weight:700; font-size:0.75rem; display:flex; align-items:center; gap:4px;">
+                                <i class="ri-shield-star-line"></i> Super Admin
+                            </span>` : `
+                            <button onclick="adminSetUserAdmin('${u.uid}', ${!isUserAdmin}, '${safeUserAttr}')" 
+                                    style="padding:5px 12px; border-radius:8px; border:1px solid ${isUserAdmin ? 'rgba(245,158,11,0.45)' : 'rgba(16,185,129,0.45)'}; 
+                                           background:${isUserAdmin ? 'rgba(245,158,11,0.1)' : 'rgba(16,185,129,0.12)'}; 
+                                           color:${isUserAdmin ? '#fbbf24' : 'var(--accent)'}; font-weight:700; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                                <i class="${isUserAdmin ? 'ri-shield-cross-line' : 'ri-shield-user-line'}"></i> ${isUserAdmin ? 'Remove Admin' : 'Make Admin'}
+                            </button>`}
                         </div>
                     </div>
                 </div>`;
             }).join('');
         }
+
+        function adminRenderCurrentAdmins() {
+            const container = document.getElementById('admin-current-admins-list');
+            if (!container) return;
+            const superList = (window.SUPER_ADMIN_UIDS || []).map(uid => ({
+                uid,
+                label: (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]?.username) || uid.slice(0, 8) + '...',
+                isSuper: true
+            }));
+            const dynamicList = (window.ADMIN_UIDS || [])
+                .filter(uid => !(window.SUPER_ADMIN_UIDS || []).includes(uid))
+                .map(uid => {
+                    const info = (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]) || {};
+                    return {
+                        uid,
+                        label: info.username || info.email || uid,
+                        email: info.email || '',
+                        isSuper: false
+                    };
+                });
+
+            const htmlParts = [];
+            superList.forEach(a => {
+                htmlParts.push(`<span title="Super Admin (${a.uid})" style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:700; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.3); color:#a78bfa;">
+                    <i class="ri-shield-star-line"></i> ${a.label} <span style="opacity:0.75; font-weight:600;">(Super)</span>
+                </span>`);
+            });
+            dynamicList.forEach(a => {
+                const safeLabel = String(a.label || a.uid).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const safeAttr = String(a.label || a.uid).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                htmlParts.push(`<span title="${(a.email ? a.email + ' · ' : '') + a.uid}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:700; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); color:var(--accent);">
+                    <i class="ri-shield-user-line"></i> ${safeLabel}
+                    <button onclick="adminSetUserAdmin('${a.uid}', false, '${safeAttr}')" title="Remove admin" style="background:none; border:none; color:#f87171; cursor:pointer; padding:0 2px; font-size:0.9rem; line-height:1; display:inline-flex; align-items:center;">
+                        <i class="ri-close-line"></i>
+                    </button>
+                </span>`);
+            });
+            if (htmlParts.length === 0) {
+                container.innerHTML = '<span style="font-size:0.78rem; color:var(--text-gray);">No admins configured.</span>';
+            } else {
+                container.innerHTML = htmlParts.join('');
+            }
+        }
+        window.adminRenderCurrentAdmins = adminRenderCurrentAdmins;
+
+        async function findUserDocByQuery(rawQuery) {
+            const q = String(rawQuery || '').trim();
+            if (!q || !window.db) return null;
+            const qLower = q.toLowerCase();
+
+            if (q.length >= 20 && !q.includes('@')) {
+                try {
+                    const directSnap = await window.getDoc(window.doc(window.db, 'users', q));
+                    if (directSnap.exists()) return { uid: directSnap.id, data: directSnap.data() };
+                } catch (e) { }
+            }
+
+            try {
+                const uLowerSnap = await window.getDocs(window.query(
+                    window.collection(window.db, 'users'),
+                    window.where('usernameLower', '==', qLower),
+                    window.limit(5)
+                ));
+                if (!uLowerSnap.empty) {
+                    const d = uLowerSnap.docs[0];
+                    return { uid: d.id, data: d.data() };
+                }
+            } catch (e) { }
+
+            try {
+                const variations = [...new Set([q, qLower, q.toUpperCase(), q.charAt(0).toUpperCase() + q.slice(1).toLowerCase()])];
+                const uSnap = await window.getDocs(window.query(
+                    window.collection(window.db, 'users'),
+                    window.where('username', 'in', variations),
+                    window.limit(5)
+                ));
+                if (!uSnap.empty) {
+                    const d = uSnap.docs[0];
+                    return { uid: d.id, data: d.data() };
+                }
+            } catch (e) { }
+
+            try {
+                const eSnap = await window.getDocs(window.query(
+                    window.collection(window.db, 'users'),
+                    window.where('email', '==', qLower),
+                    window.limit(5)
+                ));
+                if (!eSnap.empty) {
+                    const d = eSnap.docs[0];
+                    return { uid: d.id, data: d.data() };
+                }
+            } catch (e) { }
+
+            return null;
+        }
+
+        async function adminSetUserAdmin(uid, makeAdmin, usernameLabel = '', userEmail = '') {
+            if (!window.isAdminUID(window.currentUserId)) return;
+            if (!uid) return;
+            if (!makeAdmin && window.isSuperAdminUID && window.isSuperAdminUID(uid)) {
+                if (window.showToast) window.showToast('Super Admin cannot be removed.', 'warning');
+                return;
+            }
+            const label = usernameLabel || uid;
+            const actionText = makeAdmin ? `grant Admin access to "${label}"` : `remove Admin access from "${label}"`;
+            if (!confirm(`Are you sure you want to ${actionText}?`)) return;
+
+            try {
+                const adminsRef = window.doc(window.db, 'content', 'admins');
+                const adminsSnap = await window.getDoc(adminsRef);
+                const existingData = adminsSnap.exists() ? (adminsSnap.data() || {}) : {};
+                let uids = Array.isArray(existingData.uids) ? [...existingData.uids] : [];
+                const details = (existingData.details && typeof existingData.details === 'object') ? { ...existingData.details } : {};
+
+                if (makeAdmin) {
+                    if (!uids.includes(uid)) uids.push(uid);
+                    const matchedUser = allAdminUsers.find(x => x.uid === uid);
+                    details[uid] = {
+                        uid,
+                        username: usernameLabel || matchedUser?.username || details[uid]?.username || '',
+                        email: userEmail || matchedUser?.email || details[uid]?.email || '',
+                        addedAt: Date.now(),
+                        addedBy: window.currentUserId || ''
+                    };
+                } else {
+                    uids = uids.filter(x => x !== uid);
+                    delete details[uid];
+                }
+
+                await window.setDoc(adminsRef, {
+                    uids,
+                    details,
+                    updatedAt: Date.now()
+                });
+
+                await window.updateDoc(window.doc(window.db, 'users', uid), {
+                    role: makeAdmin ? 'admin' : ''
+                });
+
+                if (window.fetchDynamicAdmins) {
+                    await window.fetchDynamicAdmins();
+                }
+
+                const u = allAdminUsers.find(x => x.uid === uid);
+                if (u) {
+                    u.role = makeAdmin ? 'admin' : '';
+                }
+                adminRenderCurrentAdmins();
+                adminFilterUsers();
+                if (window.showToast) {
+                    window.showToast(makeAdmin ? `✅ "${label}" is now an Admin!` : `Admin removed from "${label}".`, 'success');
+                }
+            } catch (e) {
+                console.error('Failed to update admin status:', e);
+                if (window.showToast) window.showToast('Failed to update admin status: ' + e.message, 'error');
+            }
+        }
+        window.adminSetUserAdmin = adminSetUserAdmin;
+
+        async function adminAddAdminByQuery() {
+            if (!window.isAdminUID(window.currentUserId)) return;
+            const input = document.getElementById('admin-add-admin-input');
+            const btn = document.getElementById('admin-add-admin-btn');
+            const queryVal = (input?.value || '').trim();
+            if (!queryVal) {
+                if (window.showToast) window.showToast('Enter a username, email, or UID first.', 'warning');
+                return;
+            }
+            const origHTML = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="ri-loader-4-line" style="animation: spin 1s linear infinite; display:inline-block;"></i> Finding...';
+            }
+            try {
+                const found = await findUserDocByQuery(queryVal);
+                if (!found) {
+                    if (window.showToast) window.showToast(`No user found for "${queryVal}".`, 'error');
+                    return;
+                }
+                const { uid, data } = found;
+                const uname = data.username || data.email || uid;
+                if (window.isSuperAdminUID && window.isSuperAdminUID(uid)) {
+                    if (window.showToast) window.showToast(`"${uname}" is already a Super Admin.`, 'info');
+                    return;
+                }
+                if (window.isAdminUID(uid) && data.role === 'admin') {
+                    if (window.showToast) window.showToast(`"${uname}" is already an Admin.`, 'info');
+                    return;
+                }
+                await adminSetUserAdmin(uid, true, data.username || '', data.email || '');
+                if (input) input.value = '';
+            } catch (e) {
+                console.error('adminAddAdminByQuery error:', e);
+                if (window.showToast) window.showToast('Error adding admin: ' + e.message, 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                }
+            }
+        }
+        window.adminAddAdminByQuery = adminAddAdminByQuery;
 
         async function adminToggleTermActivation(uid, termNum, currentVal) {
             const newVal = !currentVal;
