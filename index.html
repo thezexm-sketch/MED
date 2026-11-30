@@ -19338,7 +19338,9 @@
         window.handleAdminUserSearch = handleAdminUserSearch;
 
         async function loadAdminFeedback() {
+            const list = document.getElementById('admin-feedback-list');
             try {
+                const fetchFn = window.getDocsFromServer || window.getDocs;
                 let snap;
                 try {
                     const q = window.query(
@@ -19346,14 +19348,20 @@
                         window.orderBy('createdAt', 'desc'),
                         window.limit(100)
                     );
-                    snap = await window.getDocs(q);
+                    snap = await fetchFn(q);
                 } catch (idxErr) {
-                    snap = await window.getDocs(window.query(window.collection(window.db, 'feedback'), window.limit(50)));
+                    if (idxErr && idxErr.code === 'permission-denied') throw idxErr;
+                    const fallbackQ = window.query(window.collection(window.db, 'feedback'), window.limit(100));
+                    try {
+                        snap = await fetchFn(fallbackQ);
+                    } catch (srvErr) {
+                        if (srvErr && srvErr.code === 'permission-denied') throw srvErr;
+                        snap = await window.getDocs(fallbackQ);
+                    }
                 }
-                const list = document.getElementById('admin-feedback-list');
                 if (!list) return;
                 if (snap.empty) {
-                    list.innerHTML = '<div style="text-align:center; color:var(--text-gray); padding:3rem;">No feedback yet.</div>';
+                    list.innerHTML = '<div style="text-align:center; color:var(--text-gray); padding:3rem;">No feedback yet (0 items on server).</div>';
                     return;
                 }
                 const items = [];
@@ -19383,8 +19391,14 @@
                     </div>`;
                 }).join('');
             } catch (e) {
-                const list = document.getElementById('admin-feedback-list');
-                if (list) list.innerHTML = '<div style="color:var(--text-gray); padding:2rem; text-align:center;">No feedback yet.</div>';
+                console.error("Error loading feedback:", e);
+                if (list) {
+                    const isPerm = e && (e.code === 'permission-denied' || String(e.message || '').toLowerCase().includes('permission'));
+                    list.innerHTML = `<div style="color:#f87171; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); border-radius:12px; padding:1.5rem; text-align:center;">
+                        <div style="font-weight:700; margin-bottom:6px;"><i class="ri-error-warning-line"></i> Failed to load feedback (${e?.code || 'error'})</div>
+                        <div style="font-size:0.84rem; color:var(--text-gray);">${isPerm ? 'Permission denied by Firestore rules. Make sure firestore.rules is published and this UID is in content/admins.' : (e?.message || 'Unknown error')}</div>
+                    </div>`;
+                }
             }
         }
 
@@ -19524,27 +19538,60 @@
             return null;
         }
 
+        let reportsLastLoadMeta = { source: 'unknown', error: null };
         async function loadAdminReports() {
+            const list = document.getElementById('admin-reports-list');
+            const summaryEl = document.getElementById('admin-rep-summary-text');
+            if (summaryEl) summaryEl.textContent = 'Loading reports from server...';
             try {
+                const fetchFromServer = window.getDocsFromServer || window.getDocs;
                 let snap;
+                let source = window.getDocsFromServer ? 'server' : 'cache';
+                const orderedQ = window.query(
+                    window.collection(window.db, 'reports'),
+                    window.orderBy('createdAt', 'desc'),
+                    window.limit(300)
+                );
+                const plainQ = window.query(window.collection(window.db, 'reports'), window.limit(300));
                 try {
-                    const q = window.query(
-                        window.collection(window.db, 'reports'),
-                        window.orderBy('createdAt', 'desc'),
-                        window.limit(100)
-                    );
-                    snap = await window.getDocs(q);
-                } catch (idxErr) {
-                    snap = await window.getDocs(window.query(window.collection(window.db, 'reports'), window.limit(50)));
+                    snap = await fetchFromServer(orderedQ);
+                } catch (err1) {
+                    if (err1 && err1.code === 'permission-denied') throw err1;
+                    try {
+                        snap = await fetchFromServer(plainQ);
+                    } catch (err2) {
+                        if (err2 && err2.code === 'permission-denied') throw err2;
+                        source = 'cache';
+                        snap = await window.getDocs(plainQ);
+                    }
                 }
+                if (snap && snap.metadata && snap.metadata.fromCache) {
+                    source = 'cache';
+                }
+                reportsLastLoadMeta = { source, error: null };
                 allAdminReports = [];
                 snap.forEach(d => allAdminReports.push({ id: d.id, ...d.data() }));
                 allAdminReports.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 adminRenderReports();
             } catch (e) {
                 console.error("Error loading reports:", e);
-                const list = document.getElementById('admin-reports-list');
-                if (list) list.innerHTML = '<div style="color:var(--text-gray); padding:2rem; text-align:center;">No reports yet.</div>';
+                reportsLastLoadMeta = { source: 'error', error: e };
+                allAdminReports = [];
+                ['admin-rep-badge-all', 'admin-rep-badge-y1', 'admin-rep-badge-y2', 'admin-rep-badge-pending', 'admin-rep-badge-common', 'admin-rep-badge-resolved', 'admin-rep-badge-status-all'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = '0';
+                });
+                const isPerm = e && (e.code === 'permission-denied' || String(e.message || '').toLowerCase().includes('permission'));
+                if (summaryEl) {
+                    summaryEl.textContent = isPerm ? 'Permission denied loading reports' : `Error loading reports (${e?.code || 'error'})`;
+                }
+                if (list) {
+                    list.innerHTML = `<div style="color:#f87171; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); border-radius:14px; padding:2rem; text-align:center;">
+                        <i class="ri-shield-keyhole-line" style="font-size:2.2rem; display:inline-block; margin-bottom:8px;"></i>
+                        <div style="font-weight:700; font-size:1rem; margin-bottom:6px;">${isPerm ? 'Firestore Permission Denied' : 'Failed to load reports'} (${e?.code || 'error'})</div>
+                        <div style="font-size:0.84rem; color:var(--text-gray); max-width:520px; margin:0 auto;">${isPerm ? 'This account does not currently have Firestore permission to read reports. Publish firestore.rules and make sure this user is added via Admin Accounts (content/admins).' : (e?.message || 'Unknown error while reading reports.')}</div>
+                    </div>`;
+                }
             }
         }
         window.loadAdminReports = loadAdminReports;
@@ -19878,8 +19925,13 @@
 
                 const summaryEl = document.getElementById('admin-rep-summary-text');
                 if (summaryEl) {
-                    const totalRepsInCommon = commonGroups.reduce((acc, g) => acc + g.reports.length, 0);
-                    summaryEl.textContent = `Showing ${commonGroups.length} common question(s) (${totalRepsInCommon} total reports)`;
+                    if (totalAll === 0) {
+                        const srcNote = reportsLastLoadMeta.source === 'server' ? 'verified from server' : (reportsLastLoadMeta.source === 'cache' ? 'from cache' : '');
+                        summaryEl.textContent = srcNote ? `0 reports in Firestore (${srcNote})` : '0 reports found';
+                    } else {
+                        const totalRepsInCommon = commonGroups.reduce((acc, g) => acc + g.reports.length, 0);
+                        summaryEl.textContent = `Showing ${commonGroups.length} common question(s) (${totalRepsInCommon} total reports)`;
+                    }
                 }
 
                 if (commonGroups.length === 0) {
@@ -19924,7 +19976,12 @@
 
             const summaryEl = document.getElementById('admin-rep-summary-text');
             if (summaryEl) {
-                summaryEl.textContent = `Showing ${filtered.length} of ${totalAll} reports`;
+                if (totalAll === 0) {
+                    const srcNote = reportsLastLoadMeta.source === 'server' ? 'verified from server' : (reportsLastLoadMeta.source === 'cache' ? 'from cache' : '');
+                    summaryEl.textContent = srcNote ? `0 reports in Firestore (${srcNote})` : '0 reports found';
+                } else {
+                    summaryEl.textContent = `Showing ${filtered.length} of ${totalAll} reports`;
+                }
             }
 
             if (filtered.length === 0) {
