@@ -7575,7 +7575,7 @@
                     </button>
                 </div>
 
-                <div
+                <div id="admin-bulk-actions-bar"
                     style="display:flex; align-items:center; gap:8px; margin-bottom:1.5rem; flex-wrap:wrap; padding:8px 12px; background:rgba(0, 0, 0, 0.2); border-radius:10px; border:1px solid var(--border-color);">
                     <span
                         style="font-size:0.78rem; font-weight:700; color:var(--text-gray); text-transform:uppercase; letter-spacing:0.5px; margin-right:4px;">Bulk
@@ -7822,6 +7822,12 @@
                 </div>
 
                 <div id="admin-panel-editor" style="display:none;">
+                    <div style="display:flex; justify-content:flex-start; margin-bottom:10px;">
+                        <button type="button" id="editor-btn-back-reports" onclick="adminTab('reports')"
+                            style="display:none; padding:7px 14px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-light); font-weight:700; font-size:0.84rem; cursor:pointer; align-items:center; gap:6px;">
+                            <i class="ri-arrow-left-line"></i> Back to Reports
+                        </button>
+                    </div>
                     <div style="text-align: center; margin-bottom: 20px;">
                         <h2 style="color: var(--primary-green); font-weight: 800;">ASA Super Admin ⚡</h2>
                         <p style="color: var(--text-gray); margin-top: 5px;">Comprehensive editor for questions, images,
@@ -8454,32 +8460,45 @@
         const SUPER_ADMIN_UIDS = ['6fkQvfQYN4WvOIbcbBuWivqVvtd2', 'Ztl2Cl80hhezE5GxLp4TXjrxSz82', 'UT3XUGOyn8O2G5b2dIayg3aLIPH2'];
         const ADMIN_USERNAMES = ['testuser4821'];
         let DYNAMIC_ADMIN_UIDS = [];
+        let REPORTS_EDITOR_UIDS = [];
         let DYNAMIC_ADMIN_DETAILS = {};
         try {
             const cachedAdmins = JSON.parse(localStorage.getItem('medStorm_dynamic_admins') || 'null');
             if (cachedAdmins && Array.isArray(cachedAdmins.uids)) {
                 DYNAMIC_ADMIN_UIDS = cachedAdmins.uids;
+                REPORTS_EDITOR_UIDS = Array.isArray(cachedAdmins.reportsEditors) ? cachedAdmins.reportsEditors : [];
                 DYNAMIC_ADMIN_DETAILS = cachedAdmins.details || {};
             }
         } catch (e) { }
-        const ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS])];
+        const ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS, ...REPORTS_EDITOR_UIDS])];
         window.SUPER_ADMIN_UIDS = SUPER_ADMIN_UIDS;
         window.ADMIN_UIDS = ADMIN_UIDS;
+        window.DYNAMIC_ADMIN_UIDS = DYNAMIC_ADMIN_UIDS;
+        window.REPORTS_EDITOR_UIDS = REPORTS_EDITOR_UIDS;
         window.DYNAMIC_ADMIN_DETAILS = DYNAMIC_ADMIN_DETAILS;
         window._currentUserIsAdmin = false;
         window.isSuperAdminUID = function (uid) {
             return !!(uid && SUPER_ADMIN_UIDS.includes(uid));
         };
+        window.isReportsEditorUID = function (uid) {
+            return !!(uid && !SUPER_ADMIN_UIDS.includes(uid) && REPORTS_EDITOR_UIDS.includes(uid));
+        };
         window.isAdminUID = function (uid) {
             if (!uid) return false;
-            if (SUPER_ADMIN_UIDS.includes(uid) || DYNAMIC_ADMIN_UIDS.includes(uid)) return true;
+            if (SUPER_ADMIN_UIDS.includes(uid) || DYNAMIC_ADMIN_UIDS.includes(uid) || REPORTS_EDITOR_UIDS.includes(uid)) return true;
             if (uid === window.currentUserId && window._currentUserIsAdmin) return true;
             return false;
+        };
+        window.isFullAdminUID = function (uid) {
+            return !!(window.isAdminUID(uid) && !window.isReportsEditorUID(uid));
         };
         window.syncAdminNavVisibility = function () {
             const adminNav = document.getElementById('nav-admin');
             if (adminNav) {
                 adminNav.style.display = window.isAdminUID(window.currentUserId) ? 'flex' : 'none';
+            }
+            if (typeof window.syncAdminRoleUI === 'function') {
+                window.syncAdminRoleUI();
             }
         };
         window.fetchDynamicAdmins = async function () {
@@ -8495,16 +8514,21 @@
                 if (snap && snap.exists()) {
                     const data = snap.data() || {};
                     DYNAMIC_ADMIN_UIDS = Array.isArray(data.uids) ? data.uids.filter(Boolean) : [];
+                    REPORTS_EDITOR_UIDS = Array.isArray(data.reportsEditors) ? data.reportsEditors.filter(Boolean) : [];
                     DYNAMIC_ADMIN_DETAILS = (data.details && typeof data.details === 'object') ? data.details : {};
                 } else {
                     DYNAMIC_ADMIN_UIDS = [];
+                    REPORTS_EDITOR_UIDS = [];
                     DYNAMIC_ADMIN_DETAILS = {};
                 }
+                window.DYNAMIC_ADMIN_UIDS = DYNAMIC_ADMIN_UIDS;
+                window.REPORTS_EDITOR_UIDS = REPORTS_EDITOR_UIDS;
                 window.DYNAMIC_ADMIN_DETAILS = DYNAMIC_ADMIN_DETAILS;
-                window.ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS])];
+                window.ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS, ...REPORTS_EDITOR_UIDS])];
                 try {
                     localStorage.setItem('medStorm_dynamic_admins', JSON.stringify({
                         uids: DYNAMIC_ADMIN_UIDS,
+                        reportsEditors: REPORTS_EDITOR_UIDS,
                         details: DYNAMIC_ADMIN_DETAILS
                     }));
                 } catch (e) { }
@@ -19170,14 +19194,124 @@
         const ADMIN_UID = '6fkQvfQYN4WvOIbcbBuWivqVvtd2';
         let allAdminUsers = [];
         let currentAdminLbType = 'points';
+        let _allowReportEditorNav = false;
+
+        function syncAdminRoleUI() {
+            const uid = window.currentUserId;
+            const isRepEditor = !!(window.isReportsEditorUID && window.isReportsEditorUID(uid));
+            const isFullAdmin = !!(window.isFullAdminUID && window.isFullAdminUID(uid));
+
+            const hiddenTabIds = [
+                'admin-tab-users',
+                'admin-tab-feedback',
+                'admin-tab-analysis',
+                'admin-tab-editor',
+                'admin-btn-download-questions',
+                'admin-tab-modules'
+            ];
+            hiddenTabIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = isRepEditor ? 'none' : 'inline-flex';
+            });
+
+            const repTab = document.getElementById('admin-tab-reports');
+            if (repTab) repTab.style.display = (isFullAdmin || isRepEditor) ? 'inline-flex' : 'none';
+
+            const statsRow = document.getElementById('admin-stats-row');
+            if (statsRow) {
+                statsRow.style.display = isRepEditor ? 'none' : 'grid';
+                if (isRepEditor) statsRow.innerHTML = '';
+            }
+
+            const bulkBar = document.getElementById('admin-bulk-actions-bar');
+            if (bulkBar) bulkBar.style.display = isRepEditor ? 'none' : 'flex';
+
+            const manageAdminsBox = document.getElementById('admin-manage-admins-box');
+            if (manageAdminsBox) {
+                manageAdminsBox.style.display = isRepEditor ? 'none' : 'block';
+                if (isRepEditor) {
+                    const adminsList = document.getElementById('admin-current-admins-list');
+                    if (adminsList) adminsList.innerHTML = '';
+                }
+            }
+
+            const editorDownloadBtn = document.getElementById('editor-btn-download-js');
+            if (editorDownloadBtn) editorDownloadBtn.style.display = isRepEditor ? 'none' : 'inline-flex';
+
+            const editorBackBtn = document.getElementById('editor-btn-back-reports');
+            if (editorBackBtn) editorBackBtn.style.display = isRepEditor ? 'inline-flex' : 'none';
+
+            if (isRepEditor) {
+                ['users', 'feedback', 'analysis', 'modules'].forEach(t => {
+                    const panel = document.getElementById('admin-panel-' + t);
+                    if (panel) panel.style.display = 'none';
+                });
+                const uList = document.getElementById('admin-users-list');
+                if (uList) uList.innerHTML = '';
+                const fList = document.getElementById('admin-feedback-list');
+                if (fList) fList.innerHTML = '';
+                const aList = document.getElementById('admin-analysis-list');
+                if (aList) aList.innerHTML = '';
+                const mPanel = document.getElementById('admin-panel-modules');
+                if (mPanel) mPanel.innerHTML = '';
+                allAdminUsers = [];
+
+                const edPanel = document.getElementById('admin-panel-editor');
+                const isInAllowedEditor = edPanel && edPanel.style.display === 'block';
+                if (!isInAllowedEditor) {
+                    const repPanel = document.getElementById('admin-panel-reports');
+                    if (repPanel) repPanel.style.display = 'block';
+                    if (repTab) {
+                        repTab.style.background = 'rgba(16, 185, 129, 0.15)';
+                        repTab.style.color = 'var(--accent)';
+                        repTab.style.borderColor = 'var(--accent)';
+                        repTab.style.fontWeight = '700';
+                    }
+                }
+            }
+        }
+        window.syncAdminRoleUI = syncAdminRoleUI;
 
         async function loadAdminPanel(forceRefresh = false) {
             if (!window.isAdminUID(window.currentUserId)) return;
+            syncAdminRoleUI();
             if (window.fetchDynamicAdmins) {
-                window.fetchDynamicAdmins().then(() => adminRenderCurrentAdmins());
-            } else {
-                adminRenderCurrentAdmins();
+                await window.fetchDynamicAdmins();
             }
+            syncAdminRoleUI();
+
+            const isRepEditor = !!(window.isReportsEditorUID && window.isReportsEditorUID(window.currentUserId));
+            if (isRepEditor) {
+                const edPanel = document.getElementById('admin-panel-editor');
+                const isViewingEditor = edPanel && edPanel.style.display === 'block';
+                if (!isViewingEditor) {
+                    adminTab('reports');
+                }
+                const refreshBtn = document.getElementById('admin-tab-refresh');
+                let originalHTML = '';
+                if (refreshBtn) {
+                    originalHTML = refreshBtn.innerHTML;
+                    refreshBtn.innerHTML = '<i class="ri-loader-4-line" style="animation: spin 1s linear infinite; display: inline-block;"></i> Syncing...';
+                    refreshBtn.disabled = true;
+                }
+                try {
+                    if (forceRefresh || allAdminReports.length === 0) {
+                        await loadAdminReports();
+                    } else {
+                        adminRenderReports();
+                    }
+                } catch (e) {
+                    console.error("Reports editor refresh error:", e);
+                } finally {
+                    if (refreshBtn) {
+                        refreshBtn.innerHTML = originalHTML;
+                        refreshBtn.disabled = false;
+                    }
+                }
+                return;
+            }
+
+            adminRenderCurrentAdmins();
             if (!forceRefresh && allAdminUsers.length > 0) {
                 adminFilterUsers();
                 adminRenderReports();
@@ -19192,7 +19326,6 @@
             }
             try {
                 await Promise.all([
-                    window.fetchDynamicAdmins ? window.fetchDynamicAdmins() : Promise.resolve(),
                     loadAdminUsers(),
                     loadAdminFeedback(),
                     loadAdminReports()
@@ -19210,6 +19343,7 @@
         window.loadAdminPanel = loadAdminPanel;
 
         async function loadAdminUsers() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             allAdminUsers = [];
             const list = document.getElementById('admin-users-list');
             if (list) {
@@ -19219,6 +19353,7 @@
 
         let adminSearchTimeout = null;
         async function handleAdminUserSearch() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             if (adminSearchTimeout) clearTimeout(adminSearchTimeout);
             const searchInput = document.getElementById('admin-search');
             const searchVal = (searchInput?.value || '').trim();
@@ -19338,6 +19473,7 @@
         window.handleAdminUserSearch = handleAdminUserSearch;
 
         async function loadAdminFeedback() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const list = document.getElementById('admin-feedback-list');
             try {
                 const fetchFn = window.getDocsFromServer || window.getDocs;
@@ -19403,6 +19539,7 @@
         }
 
         async function adminDeleteFeedback(feedbackId, e) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             if (e) e.stopPropagation();
             if (!confirm("Are you sure you want to permanently delete this feedback message?")) return;
             try {
@@ -19824,13 +19961,13 @@
                         </button>
 
                         <!-- Delete All Button -->
-                        <button onclick="adminDeleteAllReportsByReportId('${firstRep.id}', event)"
+                        ${(window.isFullAdminUID && window.isFullAdminUID(window.currentUserId)) ? `<button onclick="adminDeleteAllReportsByReportId('${firstRep.id}', event)"
                             style="padding:7px 13px; border-radius:8px; border:1px solid rgba(239, 68, 68, 0.35); background:rgba(239, 68, 68, 0.08); color:var(--primary-red); font-size:0.83rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;"
                             onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'"
                             onmouseout="this.style.background='rgba(239, 68, 68, 0.08)'"
                             title="Delete all reports for this question permanently">
                             <i class="ri-delete-bin-line"></i> Delete All (${totalCount})
-                        </button>
+                        </button>` : ''}
                     </div>
                 </div>
             </div>`;
@@ -20149,13 +20286,13 @@
                             </button>
 
                             <!-- Delete Report Button -->
-                            <button onclick="adminDeleteReport('${r.id}', event)"
+                            ${(window.isFullAdminUID && window.isFullAdminUID(window.currentUserId)) ? `<button onclick="adminDeleteReport('${r.id}', event)"
                                 style="padding:6px 12px; border-radius:8px; border:1px solid rgba(239, 68, 68, 0.35); background:rgba(239, 68, 68, 0.08); color:var(--primary-red); font-size:0.82rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;"
                                 onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'"
                                 onmouseout="this.style.background='rgba(239, 68, 68, 0.08)'"
                                 title="Delete this report permanently">
                                 <i class="ri-delete-bin-line"></i> Delete
-                            </button>
+                            </button>` : ''}
                         </div>
                     </div>
                 </div>`;
@@ -20204,6 +20341,10 @@
 
         window.adminDeleteAllReportsByReportId = async function (reportId, e) {
             if (e && e.stopPropagation) e.stopPropagation();
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             const targetReport = allAdminReports.find(r => r.id === reportId);
             if (!targetReport || !targetReport.question) return;
 
@@ -20288,6 +20429,10 @@
 
         window.adminDeleteReport = async function (reportId, e) {
             if (e && e.stopPropagation) e.stopPropagation();
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             if (!confirm('Are you sure you want to permanently delete this report?')) return;
             try {
                 await window.deleteDoc(window.doc(window.db, 'reports', reportId));
@@ -20307,7 +20452,13 @@
                 return;
             }
 
-            adminTab('editor');
+            _allowReportEditorNav = true;
+            try {
+                adminTab('editor');
+            } finally {
+                _allowReportEditorNav = false;
+            }
+            if (typeof syncAdminRoleUI === 'function') syncAdminRoleUI();
 
             setTimeout(async () => {
                 const searchInput = document.getElementById('editor-search-input');
@@ -20366,6 +20517,7 @@
 
         let adminYearFilter = 'all';
         function adminFilterUsers() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const search = (document.getElementById('admin-search')?.value || '').toLowerCase();
             const sort = document.getElementById('admin-sort')?.value || 'newest';
             let users = allAdminUsers.filter(u => {
@@ -20383,6 +20535,11 @@
         function adminRenderStats() {
             const statRow = document.getElementById('admin-stats-row');
             if (!statRow) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                statRow.style.display = 'none';
+                statRow.innerHTML = '';
+                return;
+            }
 
             const filteredUsers = allAdminUsers.filter(u => adminYearFilter === 'all' || (u.year || '1') === adminYearFilter);
 
@@ -20437,6 +20594,10 @@
         function adminRenderUsers(users) {
             const list = document.getElementById('admin-users-list');
             if (!list) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                list.innerHTML = '';
+                return;
+            }
             if (users.length === 0) {
                 list.innerHTML = '<div style="text-align:center; color:var(--text-gray); padding:2rem;">No users found.</div>';
                 return;
@@ -20456,6 +20617,8 @@
                 const activeDevices = activeSessions.filter(s => s && s.id && (now - (s.lastActive || 0)) < 24 * 60 * 60 * 1000).length;
                 const isSuperAdmin = !!(window.isSuperAdminUID && window.isSuperAdminUID(u.uid));
                 const isUserAdmin = u.role === 'admin' || !!(window.isAdminUID && window.isAdminUID(u.uid));
+                const isRepEditor = !isSuperAdmin && Array.isArray(window.REPORTS_EDITOR_UIDS) && window.REPORTS_EDITOR_UIDS.includes(u.uid);
+                const viewerIsSuperAdmin = !!(window.isSuperAdminUID && window.isSuperAdminUID(window.currentUserId));
                 const safeUserAttr = (u.username || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 return `<div style="display:flex; align-items:center; gap:12px; padding:0.9rem 1.25rem;
                     background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; flex-wrap:wrap;">
@@ -20465,6 +20628,7 @@
                             ${u.username}
                             ${u.leaderboardHidden ? '<span style="font-size:0.7rem; background:rgba(239,68,68,0.15); color:#ef4444; padding:1px 7px; border-radius:999px; margin-left:6px;">Private</span>' : ''}
                             ${isUserAdmin ? '<span style="font-size:0.7rem; background:rgba(16,185,129,0.15); color:#10b981; padding:1px 7px; border-radius:999px; margin-left:4px;">Admin</span>' : ''}
+                            ${isRepEditor ? '<span style="font-size:0.7rem; background:rgba(59,130,246,0.15); color:#60a5fa; padding:1px 7px; border-radius:999px; margin-left:4px;">Reports Editor</span>' : ''}
                         </div>
                         <div style="font-size:0.78rem; color:var(--text-gray); margin-top:2px;">
                             ${u.email || 'No email'} &nbsp;·&nbsp; 📱 ${activeDevices} active &nbsp;·&nbsp; 🎓 Year ${u.year || '1'}
@@ -20534,7 +20698,14 @@
                                            background:${isUserAdmin ? 'rgba(245,158,11,0.1)' : 'rgba(16,185,129,0.12)'}; 
                                            color:${isUserAdmin ? '#fbbf24' : 'var(--accent)'}; font-weight:700; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;">
                                 <i class="${isUserAdmin ? 'ri-shield-cross-line' : 'ri-shield-user-line'}"></i> ${isUserAdmin ? 'Remove Admin' : 'Make Admin'}
-                            </button>`}
+                            </button>${(viewerIsSuperAdmin && isUserAdmin) ? `
+                            <button onclick="adminToggleReportsEditor('${u.uid}', ${!isRepEditor}, '${safeUserAttr}')" 
+                                    style="padding:5px 10px; border-radius:8px; border:1px solid ${isRepEditor ? 'rgba(59,130,246,0.55)' : 'var(--border-color)'}; 
+                                           background:${isRepEditor ? 'rgba(59,130,246,0.15)' : 'transparent'}; 
+                                           color:${isRepEditor ? '#60a5fa' : 'var(--text-gray)'}; font-weight:700; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;"
+                                    title="Scope this admin account to Reports + report fixes only">
+                                <i class="${isRepEditor ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'}"></i> Reports Editor
+                            </button>` : ''}`}
                         </div>
                     </div>
                 </div>`;
@@ -20544,6 +20715,10 @@
         function adminRenderCurrentAdmins() {
             const container = document.getElementById('admin-current-admins-list');
             if (!container) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                container.innerHTML = '';
+                return;
+            }
             const superList = (window.SUPER_ADMIN_UIDS || []).map(uid => ({
                 uid,
                 label: (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]?.username) || uid.slice(0, 8) + '...',
@@ -20553,11 +20728,13 @@
                 .filter(uid => !(window.SUPER_ADMIN_UIDS || []).includes(uid))
                 .map(uid => {
                     const info = (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]) || {};
+                    const isRepEd = Array.isArray(window.REPORTS_EDITOR_UIDS) && window.REPORTS_EDITOR_UIDS.includes(uid);
                     return {
                         uid,
                         label: info.username || info.email || uid,
                         email: info.email || '',
-                        isSuper: false
+                        isSuper: false,
+                        isRepEd
                     };
                 });
 
@@ -20570,8 +20747,8 @@
             dynamicList.forEach(a => {
                 const safeLabel = String(a.label || a.uid).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const safeAttr = String(a.label || a.uid).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                htmlParts.push(`<span title="${(a.email ? a.email + ' · ' : '') + a.uid}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:700; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); color:var(--accent);">
-                    <i class="ri-shield-user-line"></i> ${safeLabel}
+                htmlParts.push(`<span title="${(a.email ? a.email + ' · ' : '') + a.uid}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:700; background:${a.isRepEd ? 'rgba(59,130,246,0.12)' : 'rgba(16,185,129,0.12)'}; border:1px solid ${a.isRepEd ? 'rgba(59,130,246,0.35)' : 'rgba(16,185,129,0.3)'}; color:${a.isRepEd ? '#60a5fa' : 'var(--accent)'};">
+                    <i class="ri-shield-user-line"></i> ${safeLabel}${a.isRepEd ? ' <span style="opacity:0.85; font-weight:600;">(Reports Editor)</span>' : ''}
                     <button onclick="adminSetUserAdmin('${a.uid}', false, '${safeAttr}')" title="Remove admin" style="background:none; border:none; color:#f87171; cursor:pointer; padding:0 2px; font-size:0.9rem; line-height:1; display:inline-flex; align-items:center;">
                         <i class="ri-close-line"></i>
                     </button>
@@ -20638,7 +20815,7 @@
         }
 
         async function adminSetUserAdmin(uid, makeAdmin, usernameLabel = '', userEmail = '') {
-            if (!window.isAdminUID(window.currentUserId)) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             if (!uid) return;
             if (!makeAdmin && window.isSuperAdminUID && window.isSuperAdminUID(uid)) {
                 if (window.showToast) window.showToast('Super Admin cannot be removed.', 'warning');
@@ -20653,6 +20830,7 @@
                 const adminsSnap = await window.getDoc(adminsRef);
                 const existingData = adminsSnap.exists() ? (adminsSnap.data() || {}) : {};
                 let uids = Array.isArray(existingData.uids) ? [...existingData.uids] : [];
+                let reportsEditors = Array.isArray(existingData.reportsEditors) ? [...existingData.reportsEditors] : [];
                 const details = (existingData.details && typeof existingData.details === 'object') ? { ...existingData.details } : {};
 
                 if (makeAdmin) {
@@ -20667,11 +20845,13 @@
                     };
                 } else {
                     uids = uids.filter(x => x !== uid);
+                    reportsEditors = reportsEditors.filter(x => x !== uid);
                     delete details[uid];
                 }
 
                 await window.setDoc(adminsRef, {
                     uids,
+                    reportsEditors,
                     details,
                     updatedAt: Date.now()
                 });
@@ -20700,8 +20880,58 @@
         }
         window.adminSetUserAdmin = adminSetUserAdmin;
 
+        async function adminToggleReportsEditor(uid, makeReportsEditor, usernameLabel = '') {
+            if (!window.isSuperAdminUID || !window.isSuperAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Only Super Admins can change Reports Editor status.', 'error');
+                return;
+            }
+            if (!uid) return;
+            if (window.isSuperAdminUID(uid)) {
+                if (window.showToast) window.showToast('Super Admin cannot be marked as Reports Editor.', 'warning');
+                return;
+            }
+            const label = usernameLabel || uid;
+            try {
+                const adminsRef = window.doc(window.db, 'content', 'admins');
+                const adminsSnap = await window.getDoc(adminsRef);
+                const existingData = adminsSnap.exists() ? (adminsSnap.data() || {}) : {};
+                const uids = Array.isArray(existingData.uids) ? [...existingData.uids] : [];
+                let reportsEditors = Array.isArray(existingData.reportsEditors) ? [...existingData.reportsEditors] : [];
+
+                if (makeReportsEditor) {
+                    if (!reportsEditors.includes(uid)) reportsEditors.push(uid);
+                } else {
+                    reportsEditors = reportsEditors.filter(x => x !== uid);
+                }
+
+                await window.setDoc(adminsRef, {
+                    uids,
+                    reportsEditors,
+                    updatedAt: Date.now()
+                }, { merge: true });
+
+                if (window.fetchDynamicAdmins) {
+                    await window.fetchDynamicAdmins();
+                }
+                adminRenderCurrentAdmins();
+                adminFilterUsers();
+                if (window.showToast) {
+                    window.showToast(
+                        makeReportsEditor
+                            ? `✅ "${label}" is now scoped as Reports Editor.`
+                            : `"${label}" restored to full Admin.`,
+                        'success'
+                    );
+                }
+            } catch (e) {
+                console.error('Failed to update Reports Editor status:', e);
+                if (window.showToast) window.showToast('Failed to update Reports Editor: ' + e.message, 'error');
+            }
+        }
+        window.adminToggleReportsEditor = adminToggleReportsEditor;
+
         async function adminAddAdminByQuery() {
-            if (!window.isAdminUID(window.currentUserId)) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const input = document.getElementById('admin-add-admin-input');
             const btn = document.getElementById('admin-add-admin-btn');
             const queryVal = (input?.value || '').trim();
@@ -20745,6 +20975,7 @@
         window.adminAddAdminByQuery = adminAddAdminByQuery;
 
         async function adminToggleTermActivation(uid, termNum, currentVal) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const newVal = !currentVal;
             const field = termNum === 1 ? 'isTerm1Active' : 'isTerm2Active';
             try {
@@ -20764,6 +20995,7 @@
         window.adminToggleTermActivation = adminToggleTermActivation;
 
         async function adminSetUserYear(uid, newYear) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const user = allAdminUsers.find(x => x.uid === uid);
             if (user && (user.year || '1') === String(newYear)) {
                 if (window.showToast) window.showToast(`User is already in Year ${newYear}`, 'info');
@@ -20840,6 +21072,7 @@
         window.adminToggleYear = (uid, curYear) => adminSetUserYear(uid, curYear === '2' ? '1' : '2');
 
         async function adminBulkDeactivateTerm(termNum) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const field = termNum === 1 ? 'isTerm1Active' : 'isTerm2Active';
             const activeUsers = allAdminUsers.filter(u => !!u[field]);
             if (activeUsers.length === 0) {
@@ -20875,6 +21108,7 @@
         window.adminBulkDeactivateTerm = adminBulkDeactivateTerm;
 
         async function adminResetDevices(uid, username) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             if (!confirm(`Are you sure you want to reset all devices for user "${username}"?`)) return;
             try {
                 const userRef = window.doc(window.db, "users", uid);
@@ -20893,6 +21127,7 @@
         window.adminResetDevices = adminResetDevices;
 
         async function adminBulkResetDevices() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const usersWithDevices = allAdminUsers.filter(u => (u.activeSessions || []).length > 0);
             if (usersWithDevices.length === 0) {
                 if (window.showToast) window.showToast("No users have registered devices.", 'info');
@@ -20927,6 +21162,7 @@
         window.adminBulkResetDevices = adminBulkResetDevices;
 
         async function adminBulkSetYear1ToYear2() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const targetUsers = allAdminUsers.filter(u => !u.year || u.year === '1');
             if (targetUsers.length === 0) {
                 if (window.showToast) window.showToast('No Year 1 users found.', 'info');
@@ -21038,7 +21274,7 @@
         window.fetchLockedModules = fetchLockedModules;
 
         async function adminToggleModuleLock(modName) {
-            if (!window.isAdminUID(window.currentUserId)) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const currentStatus = !!(window.LOCKED_MODULES && window.LOCKED_MODULES[modName]);
             const newStatus = !currentStatus;
 
@@ -21063,6 +21299,10 @@
         function adminRenderLockedModules() {
             const container = document.getElementById('admin-panel-modules');
             if (!container) return;
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                container.innerHTML = '';
+                return;
+            }
 
             const allMods = [
                 {
@@ -21152,9 +21392,18 @@
         window.adminRenderLockedModules = adminRenderLockedModules;
 
         function adminTab(tab) {
+            if (!window.isAdminUID || !window.isAdminUID(window.currentUserId)) return;
+            const isRepEditor = !!(window.isReportsEditorUID && window.isReportsEditorUID(window.currentUserId));
+            if (isRepEditor && tab !== 'reports' && !(tab === 'editor' && _allowReportEditorNav)) {
+                tab = 'reports';
+            }
+            if (typeof syncAdminRoleUI === 'function') syncAdminRoleUI();
             ['users', 'feedback', 'reports', 'analysis', 'editor', 'modules'].forEach(t => {
                 const el = document.getElementById('admin-panel-' + t);
-                if (el) el.style.display = t === tab ? 'block' : 'none';
+                if (el) {
+                    const allowed = !isRepEditor || t === 'reports' || (t === 'editor' && _allowReportEditorNav);
+                    el.style.display = (t === tab && allowed) ? 'block' : 'none';
+                }
                 const btn = document.getElementById('admin-tab-' + t);
                 if (btn) {
                     btn.style.background = t === tab ? 'rgba(16, 185, 129, 0.15)' : 'transparent';
@@ -21164,10 +21413,12 @@
                 }
             });
             if (tab === 'reports' && allAdminReports.length === 0) loadAdminReports();
-            if (tab === 'feedback') loadAdminFeedback();
-            if (tab === 'analysis') loadQuestionsAnalysis();
-            if (tab === 'editor' && !window.editorLoaded) { window.editorLoaded = true; loadEditorData(); }
-            if (tab === 'modules') adminRenderLockedModules();
+            if (!isRepEditor) {
+                if (tab === 'feedback') loadAdminFeedback();
+                if (tab === 'analysis') loadQuestionsAnalysis();
+                if (tab === 'modules') adminRenderLockedModules();
+            }
+            if (tab === 'editor' && (!isRepEditor || _allowReportEditorNav) && !window.editorLoaded) { window.editorLoaded = true; loadEditorData(); }
         }
 
         const escapeHTML = (str) => typeof str === 'string' ? str.replace(/"/g, '&quot;') : (str || '');
@@ -21278,6 +21529,7 @@
         }
 
         async function loadQuestionsAnalysis(forceRefresh = false) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const container = document.getElementById('admin-analysis-list');
             if (!container) return;
 
@@ -21347,6 +21599,7 @@
         window.loadQuestionsAnalysis = loadQuestionsAnalysis;
 
         async function recompileWeeklyTopMistakes(showToastMsg = true) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const container = document.getElementById('admin-analysis-list');
             const recompileBtn = document.getElementById('btn-recompile-mistakes');
             if (recompileBtn) {
@@ -21729,6 +21982,7 @@
         }
 
         async function downloadTopMistakesPDF() {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) return;
             const data = adminMistakesCache['active_snapshot'];
             const activeList = getActiveMistakesList(data);
             if (!data || !activeList || activeList.length === 0) {
@@ -22352,6 +22606,7 @@
                 return;
             }
 
+            const isRepEditorOnly = !!(window.isReportsEditorUID && window.isReportsEditorUID(window.currentUserId));
             results.forEach((item, index) => {
                 const card = document.createElement('div');
                 card.className = 'result-card';
@@ -22390,7 +22645,7 @@
                 const imgHtml = item.qRef.img ? `
                 <div style="position:relative; display:inline-block;">
                     <img src="${item.qRef.img}" class="q-image" alt="Question Image">
-                    <button onclick="window.removeImage(${index}, '${item.docId}')" style="position:absolute; top:5px; left:5px; background:rgba(239,68,68,0.9); color:white; border:none; padding:5px 8px; border-radius:5px; cursor:pointer; font-size:12px;"><i class="ri-delete-bin-line"></i> Delete</button>
+                    ${isRepEditorOnly ? '' : `<button onclick="window.removeImage(${index}, '${item.docId}')" style="position:absolute; top:5px; left:5px; background:rgba(239,68,68,0.9); color:white; border:none; padding:5px 8px; border-radius:5px; cursor:pointer; font-size:12px;"><i class="ri-delete-bin-line"></i> Delete</button>`}
                 </div>` : '';
 
                 const moduleName = item.docId.replace('_questions', '').replace(/_/g, ' ').toUpperCase();
@@ -22402,7 +22657,7 @@
                     pathHtml += ` <span class="path-badge">${pathParts.join(' <i class="ri-arrow-right-s-line"></i> ')}</span>`;
                 }
 
-                const moveSectionHtml = hasChapters ? `
+                const moveSectionHtml = (hasChapters && !isRepEditorOnly) ? `
                 <div class="move-section">
                     <i class="ri-arrow-left-right-line" style="color: #a855f7; font-size: 18px;"></i>
                     <select id="move_target_${index}">
@@ -22459,14 +22714,14 @@
                         </div>
                     </div>
 
-                    <button class="btn upload-btn" id="btn_upload_${index}" onclick="document.getElementById('file_${index}').click()">
+                    ${isRepEditorOnly ? '' : `<button class="btn upload-btn" id="btn_upload_${index}" onclick="document.getElementById('file_${index}').click()">
                         <i class="ri-image-add-line"></i> ${item.qRef.img ? 'Change Image' : 'Add Image'}
                     </button>
                     <input type="file" id="file_${index}" accept="image/*" style="display: none;" onchange="window.uploadImage(event, ${index}, '${item.docId}')">
 
                     <button class="btn delete-btn" id="btn_delete_${index}" onclick="window.deleteQuestion(${index}, '${item.docId}')">
                         <i class="ri-delete-bin-line"></i> Delete
-                    </button>
+                    </button>`}
                 </div>
             `;
                 resultsContainer.appendChild(card);
@@ -22578,6 +22833,10 @@
         };
 
         window.moveQuestion = async function (index, docId) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             const item = window[`editRef_${index}`];
             const targetChapterIdx = parseInt(document.getElementById(`move_target_${index}`).value);
             const btn = document.getElementById(`btn_move_${index}`);
@@ -22803,6 +23062,8 @@
             all.forEach(e => { (byDoc[e.docId] = byDoc[e.docId] || []).push(e); });
             const docIds = Object.keys(byDoc);
 
+            if (!confirm(`Apply ${all.length} change(s) across ${docIds.length} module(s)?`)) return;
+
             window.__applyingBatch = true;
             const okEntries = [];
             const failedDocs = [];
@@ -22931,6 +23192,10 @@
         };
 
         window.uploadImage = async function (event, index, docId) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             const file = event.target.files[0];
             if (!file) return;
             const item = window[`editRef_${index}`];
@@ -22974,6 +23239,10 @@
         };
 
         window.removeImage = async function (index, docId) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             if (!confirm("Are you sure you want to remove image from this question?")) return;
             const item = window[`editRef_${index}`];
             try {
@@ -22986,6 +23255,10 @@
         };
 
         window.deleteQuestion = async function (index, docId) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             if (!confirm("⚠️ Are you sure you want to permanently delete this question from the database?")) return;
             const item = window[`editRef_${index}`];
             const btn = document.getElementById(`btn_delete_${index}`);
@@ -23200,6 +23473,10 @@
         }
 
         window.openDownloadQuestionsModal = function (preselectedDocId) {
+            if (!window.isFullAdminUID || !window.isFullAdminUID(window.currentUserId)) {
+                if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
+                return;
+            }
             const modal = document.getElementById('download-questions-modal');
             if (!modal) return;
 
