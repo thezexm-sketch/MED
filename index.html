@@ -8470,7 +8470,7 @@
                 DYNAMIC_ADMIN_DETAILS = cachedAdmins.details || {};
             }
         } catch (e) { }
-        const ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS, ...REPORTS_EDITOR_UIDS])];
+        const ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS])];
         window.SUPER_ADMIN_UIDS = SUPER_ADMIN_UIDS;
         window.ADMIN_UIDS = ADMIN_UIDS;
         window.DYNAMIC_ADMIN_UIDS = DYNAMIC_ADMIN_UIDS;
@@ -8485,17 +8485,20 @@
         };
         window.isAdminUID = function (uid) {
             if (!uid) return false;
-            if (SUPER_ADMIN_UIDS.includes(uid) || DYNAMIC_ADMIN_UIDS.includes(uid) || REPORTS_EDITOR_UIDS.includes(uid)) return true;
+            if (SUPER_ADMIN_UIDS.includes(uid) || DYNAMIC_ADMIN_UIDS.includes(uid)) return true;
             if (uid === window.currentUserId && window._currentUserIsAdmin) return true;
             return false;
         };
         window.isFullAdminUID = function (uid) {
             return !!(window.isAdminUID(uid) && !window.isReportsEditorUID(uid));
         };
+        window.canAccessAdminPanel = function (uid) {
+            return !!(window.isAdminUID(uid) || window.isReportsEditorUID(uid));
+        };
         window.syncAdminNavVisibility = function () {
             const adminNav = document.getElementById('nav-admin');
             if (adminNav) {
-                adminNav.style.display = window.isAdminUID(window.currentUserId) ? 'flex' : 'none';
+                adminNav.style.display = window.canAccessAdminPanel(window.currentUserId) ? 'flex' : 'none';
             }
             if (typeof window.syncAdminRoleUI === 'function') {
                 window.syncAdminRoleUI();
@@ -8524,7 +8527,7 @@
                 window.DYNAMIC_ADMIN_UIDS = DYNAMIC_ADMIN_UIDS;
                 window.REPORTS_EDITOR_UIDS = REPORTS_EDITOR_UIDS;
                 window.DYNAMIC_ADMIN_DETAILS = DYNAMIC_ADMIN_DETAILS;
-                window.ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS, ...REPORTS_EDITOR_UIDS])];
+                window.ADMIN_UIDS = [...new Set([...SUPER_ADMIN_UIDS, ...DYNAMIC_ADMIN_UIDS])];
                 try {
                     localStorage.setItem('medStorm_dynamic_admins', JSON.stringify({
                         uids: DYNAMIC_ADMIN_UIDS,
@@ -11893,7 +11896,7 @@
                     if (typeof window.fetchDiscussions === 'function') window.fetchDiscussions();
                 */
             } else if (mode === 'admin') {
-                if (!window.isAdminUID(window.currentUserId)) return;
+                if (!window.canAccessAdminPanel(window.currentUserId)) return;
                 document.getElementById('nav-admin').classList.add('active');
                 document.getElementById('page-title').textContent = 'Admin Panel';
                 document.getElementById('view-admin').classList.add('active');
@@ -19069,7 +19072,7 @@
                     <div style="font-weight:700; font-size:1rem; color:var(--text-light); display:flex; align-items:center;">
                         ${displayName}
                         ${p.isSelf ? '<span style="font-size:0.7rem; color:var(--accent); font-weight:600; margin-left:6px;">YOU</span>' : ''}
-                        ${(p.role === 'admin' || (window.isAdminUID && window.isAdminUID(p.uid)) || (displayName.toLowerCase() === 'mahmoud')) ? '<span class="admin-badge">ADMIN</span>' : ''}
+                        ${(p.role === 'admin' || (window.isFullAdminUID && window.isFullAdminUID(p.uid)) || (displayName.toLowerCase() === 'mahmoud')) ? '<span class="admin-badge">ADMIN</span>' : ''}
                     </div>
                     <div style="font-size:0.8rem; color:var(--text-gray); margin-top:2px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                         <span style="color:#10B981; font-weight:600;">✔️ ${p.totalCorrect || 0} (+${p.totalCorrect || 0})</span>
@@ -19273,7 +19276,7 @@
         window.syncAdminRoleUI = syncAdminRoleUI;
 
         async function loadAdminPanel(forceRefresh = false) {
-            if (!window.isAdminUID(window.currentUserId)) return;
+            if (!window.canAccessAdminPanel(window.currentUserId)) return;
             syncAdminRoleUI();
             if (window.fetchDynamicAdmins) {
                 await window.fetchDynamicAdmins();
@@ -20698,12 +20701,12 @@
                                            background:${isUserAdmin ? 'rgba(245,158,11,0.1)' : 'rgba(16,185,129,0.12)'}; 
                                            color:${isUserAdmin ? '#fbbf24' : 'var(--accent)'}; font-weight:700; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;">
                                 <i class="${isUserAdmin ? 'ri-shield-cross-line' : 'ri-shield-user-line'}"></i> ${isUserAdmin ? 'Remove Admin' : 'Make Admin'}
-                            </button>${(viewerIsSuperAdmin && isUserAdmin) ? `
+                            </button>${viewerIsSuperAdmin ? `
                             <button onclick="adminToggleReportsEditor('${u.uid}', ${!isRepEditor}, '${safeUserAttr}')" 
                                     style="padding:5px 10px; border-radius:8px; border:1px solid ${isRepEditor ? 'rgba(59,130,246,0.55)' : 'var(--border-color)'}; 
                                            background:${isRepEditor ? 'rgba(59,130,246,0.15)' : 'transparent'}; 
                                            color:${isRepEditor ? '#60a5fa' : 'var(--text-gray)'}; font-weight:700; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; gap:4px;"
-                                    title="Scope this admin account to Reports + report fixes only">
+                                    title="Grant or revoke standalone Reports Editor role">
                                 <i class="${isRepEditor ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'}"></i> Reports Editor
                             </button>` : ''}`}
                         </div>
@@ -20719,24 +20722,35 @@
                 container.innerHTML = '';
                 return;
             }
+            const superSet = new Set(window.SUPER_ADMIN_UIDS || []);
+            const repEdSet = new Set(window.REPORTS_EDITOR_UIDS || []);
+            const viewerIsSuperAdmin = !!(window.isSuperAdminUID && window.isSuperAdminUID(window.currentUserId));
+            const dynamicAdminUids = (window.ADMIN_UIDS || []).filter(uid => !superSet.has(uid));
+            const standaloneRepEditorUids = (window.REPORTS_EDITOR_UIDS || []).filter(uid => !superSet.has(uid) && !dynamicAdminUids.includes(uid));
+
             const superList = (window.SUPER_ADMIN_UIDS || []).map(uid => ({
                 uid,
                 label: (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]?.username) || uid.slice(0, 8) + '...',
                 isSuper: true
             }));
-            const dynamicList = (window.ADMIN_UIDS || [])
-                .filter(uid => !(window.SUPER_ADMIN_UIDS || []).includes(uid))
-                .map(uid => {
-                    const info = (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]) || {};
-                    const isRepEd = Array.isArray(window.REPORTS_EDITOR_UIDS) && window.REPORTS_EDITOR_UIDS.includes(uid);
-                    return {
-                        uid,
-                        label: info.username || info.email || uid,
-                        email: info.email || '',
-                        isSuper: false,
-                        isRepEd
-                    };
-                });
+            const dynamicList = dynamicAdminUids.map(uid => {
+                const info = (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]) || {};
+                return {
+                    uid,
+                    label: info.username || info.email || uid,
+                    email: info.email || '',
+                    isSuper: false,
+                    isRepEd: repEdSet.has(uid)
+                };
+            });
+            const repEditorOnlyList = standaloneRepEditorUids.map(uid => {
+                const info = (window.DYNAMIC_ADMIN_DETAILS && window.DYNAMIC_ADMIN_DETAILS[uid]) || {};
+                return {
+                    uid,
+                    label: info.username || info.email || uid,
+                    email: info.email || ''
+                };
+            });
 
             const htmlParts = [];
             superList.forEach(a => {
@@ -20752,6 +20766,16 @@
                     <button onclick="adminSetUserAdmin('${a.uid}', false, '${safeAttr}')" title="Remove admin" style="background:none; border:none; color:#f87171; cursor:pointer; padding:0 2px; font-size:0.9rem; line-height:1; display:inline-flex; align-items:center;">
                         <i class="ri-close-line"></i>
                     </button>
+                </span>`);
+            });
+            repEditorOnlyList.forEach(a => {
+                const safeLabel = String(a.label || a.uid).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const safeAttr = String(a.label || a.uid).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                htmlParts.push(`<span title="${(a.email ? a.email + ' · ' : '') + a.uid}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.76rem; font-weight:700; background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.35); color:#60a5fa;">
+                    <i class="ri-file-edit-line"></i> ${safeLabel} <span style="opacity:0.85; font-weight:600;">(Reports Editor)</span>
+                    ${viewerIsSuperAdmin ? `<button onclick="adminToggleReportsEditor('${a.uid}', false, '${safeAttr}')" title="Remove Reports Editor role" style="background:none; border:none; color:#f87171; cursor:pointer; padding:0 2px; font-size:0.9rem; line-height:1; display:inline-flex; align-items:center;">
+                        <i class="ri-close-line"></i>
+                    </button>` : ''}
                 </span>`);
             });
             if (htmlParts.length === 0) {
@@ -20845,7 +20869,6 @@
                     };
                 } else {
                     uids = uids.filter(x => x !== uid);
-                    reportsEditors = reportsEditors.filter(x => x !== uid);
                     delete details[uid];
                 }
 
@@ -20895,7 +20918,6 @@
                 const adminsRef = window.doc(window.db, 'content', 'admins');
                 const adminsSnap = await window.getDoc(adminsRef);
                 const existingData = adminsSnap.exists() ? (adminsSnap.data() || {}) : {};
-                const uids = Array.isArray(existingData.uids) ? [...existingData.uids] : [];
                 let reportsEditors = Array.isArray(existingData.reportsEditors) ? [...existingData.reportsEditors] : [];
 
                 if (makeReportsEditor) {
@@ -20905,7 +20927,6 @@
                 }
 
                 await window.setDoc(adminsRef, {
-                    uids,
                     reportsEditors,
                     updatedAt: Date.now()
                 }, { merge: true });
@@ -20918,8 +20939,8 @@
                 if (window.showToast) {
                     window.showToast(
                         makeReportsEditor
-                            ? `✅ "${label}" is now scoped as Reports Editor.`
-                            : `"${label}" restored to full Admin.`,
+                            ? `✅ "${label}" granted Reports Editor role.`
+                            : `Reports Editor role removed from "${label}".`,
                         'success'
                     );
                 }
@@ -21392,7 +21413,7 @@
         window.adminRenderLockedModules = adminRenderLockedModules;
 
         function adminTab(tab) {
-            if (!window.isAdminUID || !window.isAdminUID(window.currentUserId)) return;
+            if (!window.canAccessAdminPanel || !window.canAccessAdminPanel(window.currentUserId)) return;
             const isRepEditor = !!(window.isReportsEditorUID && window.isReportsEditorUID(window.currentUserId));
             if (isRepEditor && tab !== 'reports' && !(tab === 'editor' && _allowReportEditorNav)) {
                 tab = 'reports';
