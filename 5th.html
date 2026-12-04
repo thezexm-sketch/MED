@@ -2859,6 +2859,112 @@
             color: white;
         }
 
+        .save-choices-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            margin-bottom: 1.1rem;
+            border-radius: 12px;
+            background: var(--bg-darker);
+            border: 1px solid var(--border-color);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .save-choices-box:has(input:checked) {
+            border-color: rgba(16, 185, 129, 0.45);
+        }
+
+        .save-choices-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .save-choices-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .save-choices-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-light);
+            line-height: 1.25;
+        }
+
+        .save-choices-hint {
+            font-size: 0.76rem;
+            color: var(--text-gray);
+            margin-top: 2px;
+            line-height: 1.25;
+        }
+
+        .save-choices-switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 26px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .save-choices-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .save-choices-slider {
+            position: absolute;
+            inset: 0;
+            background: var(--border-color);
+            border-radius: 999px;
+            transition: background 0.22s ease;
+        }
+
+        .save-choices-slider::before {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            left: 3px;
+            top: 3px;
+            border-radius: 50%;
+            background: #ffffff;
+            transition: transform 0.22s ease;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+        }
+
+        .save-choices-switch input:checked + .save-choices-slider {
+            background: var(--accent);
+        }
+
+        .save-choices-switch input:checked + .save-choices-slider::before {
+            transform: translateX(20px);
+        }
+
+        @media (max-width: 480px) {
+            .save-choices-box {
+                padding: 9px 11px;
+                margin-bottom: 0.85rem;
+            }
+
+            .save-choices-hint {
+                display: none;
+            }
+        }
+
         .action-btn {
             width: 100%;
             padding: 1rem;
@@ -7023,7 +7129,7 @@
                 <div id="pending-exams-container" style="margin-bottom: 3rem; display: none;">
                     <h3
                         style="margin-bottom: 1.5rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 10px;">
-                        <i class="ri-time-line"></i> Unfinished Exams
+                        <i class="ri-time-line"></i> In Progress Exams
                     </h3>
                     <div id="pending-exams-list"
                         style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
@@ -7313,6 +7419,9 @@
                             </button>
                             <button id="btn-note" class="icon-action-btn" onclick="openNoteModal()" title="Add Note">
                                 <i class="ri-file-text-line"></i>
+                            </button>
+                            <button id="btn-flag" class="icon-action-btn" onclick="toggleQuestionFlag()" title="Flag Question">
+                                <i class="ri-flag-line"></i>
                             </button>
                             <button class="icon-action-btn" onclick="toggleMap()" title="Question Map">
                                 <i class="ri-list-unordered"></i>
@@ -7975,6 +8084,20 @@
                 style="display: none; background: rgba(239, 68, 68, 0.1); color: var(--primary-red); padding: 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; margin-bottom: 1.5rem; border: 1px solid rgba(239, 68, 68, 0.3); text-align: center;">
             </div>
 
+            <div class="save-choices-box" id="save-choices-box">
+                <div class="save-choices-info">
+                    <div class="save-choices-icon"><i class="ri-bookmark-3-line"></i></div>
+                    <div style="min-width: 0;">
+                        <div class="save-choices-title">Save my choices</div>
+                        <div class="save-choices-hint">Remember selected subjects, lessons, count &amp; feedback mode</div>
+                    </div>
+                </div>
+                <label class="save-choices-switch" title="Save my choices for this module">
+                    <input type="checkbox" id="save-choices-toggle" onchange="onSaveChoicesToggleChange(this.checked)">
+                    <span class="save-choices-slider"></span>
+                </label>
+            </div>
+
             <div class="modal-body-split">
 
                 <div class="modal-left-col" id="subtopic-section"
@@ -8017,7 +8140,8 @@
                             <div class="chip" onclick="setOption('count', 50, this)">50</div>
                             <div class="chip" onclick="setOption('count', 250, this)">250</div>
                         </div>
-                        <input type="number" class="custom-input" id="custom-count" placeholder="Max 250Q only"
+                        <input type="number" class="custom-input" id="custom-count" placeholder="Max 250Q only" max="250" min="1"
+                            oninput="if(this.value.trim()!==''){ document.querySelectorAll('#count-chips .chip').forEach(c=>c.classList.remove('active')); var v=parseInt(this.value,10); if(Number.isFinite(v)&&v>0) Session.settings.count=Math.min(250,v); }"
                             style="margin-top: 1rem;">
                     </div>
 
@@ -8329,6 +8453,86 @@
                     Yes, Exit
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="unfinished-exam-modal" style="z-index: 100004;">
+        <div class="modal" style="text-align: center; max-width: 440px; padding: 2.2rem 1.8rem; border-color: rgba(16, 185, 129, 0.35);">
+            <div style="display: flex; justify-content: flex-end; margin: -0.75rem -0.5rem 0 0;">
+                <button class="modal-close" onclick="closeUnfinishedExamModal()"><i class="ri-close-line"></i></button>
+            </div>
+            <div style="font-size: 3.2rem; color: var(--accent); margin-bottom: 0.5rem;">
+                <i class="ri-play-circle-line"></i>
+            </div>
+            <h2 style="font-size: 1.45rem; font-weight: 800; margin-bottom: 0.75rem; color: var(--text-light);">Unfinished Exam</h2>
+            <p id="unfinished-exam-modal-msg" style="color: var(--text-gray); margin-bottom: 1.8rem; font-size: 0.95rem; line-height: 1.6;">
+                You have an unfinished exam at question 1. Continue it or start a new one?
+            </p>
+            <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
+                <button id="btn-unfinished-continue" class="quiz-btn btn-primary" style="flex: 1; min-width: 130px; padding: 0.85rem; font-weight: 700;">
+                    Continue
+                </button>
+                <button id="btn-unfinished-start-new" class="quiz-btn btn-secondary" style="flex: 1; min-width: 130px; padding: 0.85rem; font-weight: 600;">
+                    Start new
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="choose-delete-exam-modal" style="z-index: 100005;">
+        <div class="modal" style="max-width: 480px; padding: 2rem 1.6rem; border-color: rgba(245, 158, 11, 0.4);">
+            <div class="modal-header" style="margin-bottom: 0.75rem;">
+                <h2 class="modal-title" style="font-size: 1.25rem; color: #F59E0B;"><i class="ri-error-warning-line"></i> 2 Unfinished Exams Limit</h2>
+                <button class="modal-close" onclick="closeChooseDeleteExamModal()"><i class="ri-close-line"></i></button>
+            </div>
+            <p id="choose-delete-exam-desc" style="color: var(--text-gray); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.2rem;">
+                This module already has 2 in-progress exams. Choose one to delete before starting a new exam:
+            </p>
+            <div id="choose-delete-exam-list" style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.2rem;"></div>
+            <button class="quiz-btn btn-secondary" onclick="closeChooseDeleteExamModal()" style="width: 100%; padding: 0.75rem;">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirm-delete-inprogress-modal" style="z-index: 100006;">
+        <div class="modal" style="text-align: center; max-width: 400px; padding: 2rem 1.6rem; border-color: rgba(239, 68, 68, 0.35);">
+            <div style="font-size: 3rem; color: var(--primary-red); margin-bottom: 0.5rem;">
+                <i class="ri-delete-bin-line"></i>
+            </div>
+            <h2 style="font-size: 1.35rem; font-weight: 800; margin-bottom: 0.6rem; color: var(--text-light);">Delete In-Progress Exam?</h2>
+            <p id="confirm-delete-inprogress-msg" style="color: var(--text-gray); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.5rem;">
+                Are you sure you want to delete this unfinished exam?
+            </p>
+            <div style="display: flex; gap: 0.75rem;">
+                <button class="quiz-btn btn-secondary" onclick="closeConfirmDeleteInProgressModal()" style="flex: 1; padding: 0.75rem;">Cancel</button>
+                <button id="btn-confirm-delete-inprogress" class="quiz-btn btn-primary" style="flex: 1; padding: 0.75rem; background: var(--primary-red); color: white; border: none; font-weight: 700;">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="unfinished-exam-banner" role="region" aria-label="Unfinished exam notice"
+        style="display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 99980; max-width: min(94vw, 520px); width: max-content; background: var(--bg-card); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 16px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px;">
+            <div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(16, 185, 129, 0.15); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
+                <i class="ri-time-line"></i>
+            </div>
+            <div style="min-width: 0;">
+                <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-light);">You have an unfinished exam</div>
+                <div id="unfinished-banner-meta" style="font-size: 0.78rem; color: var(--text-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            <button id="unfinished-banner-continue" type="button" onclick="continueFromUnfinishedBanner()"
+                style="padding: 7px 14px; border-radius: 10px; border: none; background: var(--accent); color: #052e16; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+                Continue
+            </button>
+            <button id="unfinished-banner-delete" type="button" onclick="handleUnfinishedBannerDeleteTap()"
+                style="padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12); color: #F87171; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+                Delete
+            </button>
+            <button type="button" onclick="dismissUnfinishedBanner()" title="Dismiss" aria-label="Dismiss"
+                style="background: transparent; border: none; color: var(--text-gray); font-size: 1.15rem; cursor: pointer; padding: 2px 4px; display: flex; align-items: center;">
+                <i class="ri-close-line"></i>
+            </button>
         </div>
     </div>
 
@@ -8737,6 +8941,364 @@
         }
         window.compactPendingExams = compactPendingExams;
 
+        // Compact In-Progress Exams Manager (quota-safe: compact IDs & answer letters, max 2 per module)
+        const IN_PROGRESS_STORAGE_KEY = 'medStorm_inProgressExams';
+        const ACTIVE_EXAM_ID_KEY = 'medStorm_activeExamId';
+        let _lastSyncedInProgressJson = null;
+
+        function hashQuestionShort(text) {
+            const str = String(text || '');
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'v_' + Math.abs(hash).toString(36);
+        }
+        window.hashQuestionShort = hashQuestionShort;
+
+        function encodeCompactAnswers(answers) {
+            if (!Array.isArray(answers)) return [];
+            return answers.map(a => {
+                if (a === null || a === undefined) return '';
+                if (a === -1) return 'X';
+                if (Array.isArray(a)) {
+                    if (a.length === 0) return '';
+                    const nums = a.filter(n => typeof n === 'number' && Number.isInteger(n) && n >= 0).sort((x, y) => x - y);
+                    if (nums.length === 0) return '';
+                    return nums.every(n => n < 26)
+                        ? nums.map(n => String.fromCharCode(65 + n)).join('')
+                        : nums.join(',');
+                }
+                if (typeof a === 'number' && Number.isInteger(a) && a >= 0) {
+                    return a < 26 ? String.fromCharCode(65 + a) : String(a);
+                }
+                return '';
+            });
+        }
+        window.encodeCompactAnswers = encodeCompactAnswers;
+
+        function decodeCompactAnswers(encoded, queue) {
+            const len = Array.isArray(queue) ? queue.length : (Array.isArray(encoded) ? encoded.length : 0);
+            const out = new Array(len).fill(null);
+            if (!Array.isArray(encoded)) return out;
+            for (let idx = 0; idx < len; idx++) {
+                const raw = encoded[idx];
+                const q = queue && queue[idx];
+                const isMulti = !!(q && Array.isArray(q.a));
+                const optLen = (q && Array.isArray(q.o) && q.o.length > 0) ? q.o.length : 26;
+                if (raw === null || raw === undefined || raw === '') {
+                    out[idx] = null;
+                } else if (raw === 'X' || raw === -1) {
+                    out[idx] = -1;
+                } else if (typeof raw === 'number' && Number.isInteger(raw)) {
+                    out[idx] = (raw >= 0 && raw < optLen) ? (isMulti ? [raw] : raw) : null;
+                } else if (Array.isArray(raw)) {
+                    const valid = [...new Set(raw.filter(n => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < optLen))].sort((x, y) => x - y);
+                    out[idx] = isMulti ? (valid.length ? valid : null) : (valid.length ? valid[0] : null);
+                } else if (typeof raw === 'string') {
+                    let parsed = [];
+                    if (/^\d+(,\d+)*$/.test(raw)) {
+                        parsed = raw.split(',').map(s => parseInt(s, 10)).filter(n => !isNaN(n) && n >= 0 && n < optLen);
+                    } else {
+                        for (let c = 0; c < raw.length; c++) {
+                            const code = raw.charCodeAt(c) - 65;
+                            if (code >= 0 && code < optLen) parsed.push(code);
+                        }
+                    }
+                    parsed = [...new Set(parsed)].sort((x, y) => x - y);
+                    out[idx] = isMulti ? (parsed.length ? parsed : null) : (parsed.length ? parsed[0] : null);
+                }
+            }
+            return out;
+        }
+        window.decodeCompactAnswers = decodeCompactAnswers;
+
+        function encodeCompactQueueIds(queue, defaultModule) {
+            if (!Array.isArray(queue)) return [];
+            return queue.map(q => {
+                if (!q || typeof q !== 'object') return '';
+                const qId = q.id ? String(q.id) : (q.q ? hashQuestionShort(q.q) : '');
+                if (!qId) return '';
+                const qMod = q._module || defaultModule || '';
+                if (defaultModule === 'Favorites' || (qMod && defaultModule && qMod !== defaultModule)) {
+                    return `${qMod}::${qId}`;
+                }
+                return qId;
+            }).filter(Boolean);
+        }
+        window.encodeCompactQueueIds = encodeCompactQueueIds;
+
+        function sanitizeInProgressEntry(raw) {
+            try {
+                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+                const id = (raw.id !== undefined && raw.id !== null && String(raw.id).trim() !== '') ? raw.id : null;
+                const m = typeof (raw.m || raw.module) === 'string' ? (raw.m || raw.module).trim() : '';
+                if (id === null || !m) return null;
+
+                let q = [];
+                if (Array.isArray(raw.q) && raw.q.length > 0) {
+                    q = raw.q.map(item => (typeof item === 'string' && item.trim() !== '') ? item : null).filter(Boolean);
+                } else if (Array.isArray(raw.queue) && raw.queue.length > 0) {
+                    q = raw.queue.map(item => {
+                        if (!item) return null;
+                        if (typeof item === 'string') return item;
+                        if (typeof item === 'object') {
+                            const qId = item.id ? String(item.id) : (item.q ? hashQuestionShort(item.q) : '');
+                            if (!qId) return null;
+                            const qMod = item.m || item._module || m;
+                            return (m === 'Favorites' || (qMod && qMod !== m)) ? `${qMod}::${qId}` : qId;
+                        }
+                        return null;
+                    }).filter(Boolean);
+                }
+                if (q.length === 0) return null;
+
+                let a;
+                if (Array.isArray(raw.a)) {
+                    a = encodeCompactAnswers(decodeCompactAnswers(raw.a, q.map(() => ({ o: new Array(26) }))));
+                    while (a.length < q.length) a.push('');
+                    if (a.length > q.length) a = a.slice(0, q.length);
+                } else if (Array.isArray(raw.answers)) {
+                    a = encodeCompactAnswers(raw.answers);
+                    while (a.length < q.length) a.push('');
+                    if (a.length > q.length) a = a.slice(0, q.length);
+                } else {
+                    a = new Array(q.length).fill('');
+                }
+
+                const rawIdx = typeof raw.i === 'number' ? raw.i : (typeof raw.index === 'number' ? raw.index : 0);
+                const i = Number.isFinite(rawIdx) ? Math.max(0, Math.min(Math.floor(rawIdx), q.length - 1)) : 0;
+
+                const rawFlags = Array.isArray(raw.f) ? raw.f : (Array.isArray(raw.flags) ? raw.flags : []);
+                const f = [...new Set(rawFlags.filter(n => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < q.length))].sort((x, y) => x - y);
+
+                const rawEt = typeof raw.et === 'number' ? raw.et : (typeof raw.elapsedTime === 'number' ? raw.elapsedTime : 0);
+                const et = Number.isFinite(rawEt) && rawEt >= 0 ? Math.floor(rawEt) : 0;
+
+                const rawTl = raw.tl !== undefined ? raw.tl : raw.examTimeLeft;
+                const tl = (typeof rawTl === 'number' && Number.isFinite(rawTl)) ? Math.max(0, Math.floor(rawTl)) : null;
+
+                const rawQt = Array.isArray(raw.qt) ? raw.qt : (Array.isArray(raw.questionTimes) ? raw.questionTimes : null);
+                const qt = rawQt ? rawQt.slice(0, q.length).map(n => (typeof n === 'number' && Number.isFinite(n) && n >= 0) ? Math.floor(n) : 0) : null;
+
+                const md = typeof (raw.md || raw.quizType || raw.mode) === 'string' ? (raw.md || raw.quizType || raw.mode) : 'normal';
+                const qm = typeof (raw.qm || raw.quizMode) === 'string' ? (raw.qm || raw.quizMode) : 'exam';
+                const sb = Array.isArray(raw.sb || raw.selectedSubtopics) ? (raw.sb || raw.selectedSubtopics).filter(s => typeof s === 'string') : [];
+                const rawSt = raw.st || raw.settings || {};
+                const st = {
+                    c: rawSt.c !== undefined ? rawSt.c : (rawSt.count !== undefined ? rawSt.count : q.length),
+                    t: typeof (rawSt.t !== undefined ? rawSt.t : rawSt.time) === 'number' ? (rawSt.t !== undefined ? rawSt.t : rawSt.time) : 0
+                };
+                const rawTs = typeof raw.ts === 'number' ? raw.ts : (typeof raw.timestamp === 'number' ? raw.timestamp : 0);
+                const ts = Number.isFinite(rawTs) && rawTs > 0 ? Math.floor(rawTs) : Date.now();
+
+                const clean = { id, m, md, qm, q, a, i, et, st, ts };
+                if (sb.length > 0) clean.sb = sb;
+                if (f.length > 0) clean.f = f;
+                if (tl !== null) clean.tl = tl;
+                if (qt && qm === 'tutor' && st.t > 0) clean.qt = qt;
+                if (raw.drawings && typeof raw.drawings === 'object' && !Array.isArray(raw.drawings)) {
+                    clean.drawings = compactDrawings(raw.drawings);
+                }
+                if (raw.highlights && typeof raw.highlights === 'object' && !Array.isArray(raw.highlights)) {
+                    clean.highlights = raw.highlights;
+                }
+                if (raw.eliminated && typeof raw.eliminated === 'object' && !Array.isArray(raw.eliminated)) {
+                    clean.eliminated = raw.eliminated;
+                }
+                if (Array.isArray(raw.queue) && raw.queue.length > 0 && raw.queue[0] && raw.queue[0].q) {
+                    clean._legacyFallback = raw.queue.map(item => ({ id: item.id || '', q: item.q || '', m: item.m || item._module || m }));
+                }
+                return clean;
+            } catch (e) {
+                return null;
+            }
+        }
+        window.sanitizeInProgressEntry = sanitizeInProgressEntry;
+
+        function enforcePerModuleCap(items, cap = 2) {
+            const byMod = new Map();
+            const sorted = [...(items || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            const kept = [];
+            for (const item of sorted) {
+                const modKey = item.m;
+                const cnt = byMod.get(modKey) || 0;
+                if (cnt < cap) {
+                    byMod.set(modKey, cnt + 1);
+                    kept.push(item);
+                }
+            }
+            return kept;
+        }
+
+        function normalizeInProgressStore(raw) {
+            const out = { items: [], cleared: {} };
+            if (!raw || typeof raw !== 'object') return out;
+            const rawItems = Array.isArray(raw) ? raw : (Array.isArray(raw.items) ? raw.items : []);
+            const seen = new Map();
+            for (const entry of rawItems) {
+                const clean = sanitizeInProgressEntry(entry);
+                if (!clean) continue;
+                const key = String(clean.id);
+                const prev = seen.get(key);
+                if (!prev || (clean.ts || 0) > (prev.ts || 0)) {
+                    seen.set(key, clean);
+                }
+            }
+            if (!Array.isArray(raw) && raw.cleared && typeof raw.cleared === 'object' && !Array.isArray(raw.cleared)) {
+                for (const [k, v] of Object.entries(raw.cleared)) {
+                    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+                        out.cleared[String(k)] = Math.floor(v);
+                    }
+                }
+            }
+            const filtered = [];
+            for (const item of seen.values()) {
+                const clearedAt = out.cleared[String(item.id)] || 0;
+                if (clearedAt < (item.ts || 0)) {
+                    filtered.push(item);
+                }
+            }
+            out.items = enforcePerModuleCap(filtered, 2);
+            return out;
+        }
+
+        function readLocalInProgressStore() {
+            let store = { items: [], cleared: {} };
+            let hadNewKey = false;
+            try {
+                const rawStr = localStorage.getItem(IN_PROGRESS_STORAGE_KEY);
+                if (rawStr !== null) {
+                    hadNewKey = true;
+                    store = normalizeInProgressStore(JSON.parse(rawStr));
+                }
+            } catch (e) {
+                console.warn('Ignored corrupted in-progress localStorage:', e);
+                store = { items: [], cleared: {} };
+            }
+            if (!hadNewKey) {
+                try {
+                    const legacyStr = localStorage.getItem('medStormPendingExams');
+                    if (legacyStr) {
+                        const legacyArr = JSON.parse(legacyStr);
+                        if (Array.isArray(legacyArr) && legacyArr.length > 0) {
+                            store = normalizeInProgressStore(legacyArr);
+                        }
+                    }
+                } catch (e) { /* ignore corrupted legacy */ }
+            }
+            return store;
+        }
+        window.readLocalInProgressStore = readLocalInProgressStore;
+
+        function writeLocalInProgressStore(store) {
+            const normalized = normalizeInProgressStore(store);
+            try {
+                localStorage.setItem(IN_PROGRESS_STORAGE_KEY, JSON.stringify(normalized));
+            } catch (e) {
+                console.warn('Failed to write in-progress exams to localStorage:', e);
+                try {
+                    const stripped = {
+                        items: normalized.items.map(it => {
+                            const copy = { ...it };
+                            delete copy.drawings;
+                            delete copy.highlights;
+                            delete copy._legacyFallback;
+                            return copy;
+                        }),
+                        cleared: normalized.cleared
+                    };
+                    localStorage.setItem(IN_PROGRESS_STORAGE_KEY, JSON.stringify(stripped));
+                } catch (e2) { }
+            }
+            if (typeof AppState !== 'undefined' && AppState) {
+                AppState.inProgressExams = normalized.items;
+            }
+            return normalized;
+        }
+        window.writeLocalInProgressStore = writeLocalInProgressStore;
+
+        function buildCompactInProgressCloudPayload(store) {
+            const normalized = normalizeInProgressStore(store);
+            const items = normalized.items.map(item => {
+                const cloudItem = {
+                    id: item.id,
+                    m: item.m,
+                    md: item.md,
+                    qm: item.qm,
+                    q: item.q,
+                    a: item.a,
+                    i: item.i,
+                    et: item.et,
+                    st: item.st,
+                    ts: item.ts
+                };
+                if (item.sb && item.sb.length > 0) cloudItem.sb = item.sb;
+                if (item.f && item.f.length > 0) cloudItem.f = item.f;
+                if (item.tl !== null && item.tl !== undefined) cloudItem.tl = item.tl;
+                if (item.qt && item.qm === 'tutor' && item.st && item.st.t > 0) cloudItem.qt = item.qt;
+                return cloudItem;
+            });
+            const clearedEntries = Object.entries(normalized.cleared || {})
+                .sort((a, b) => (b[1] || 0) - (a[1] || 0))
+                .slice(0, 12);
+            const cleared = {};
+            for (const [k, v] of clearedEntries) cleared[k] = v;
+            return { items, cleared };
+        }
+        window.buildCompactInProgressCloudPayload = buildCompactInProgressCloudPayload;
+
+        function mergeInProgressStores(localRaw, cloudRaw) {
+            const localNorm = normalizeInProgressStore(localRaw);
+            const cloudNorm = normalizeInProgressStore(cloudRaw);
+            const mergedCleared = { ...localNorm.cleared };
+            for (const [k, v] of Object.entries(cloudNorm.cleared || {})) {
+                mergedCleared[k] = Math.max(mergedCleared[k] || 0, v || 0);
+            }
+            const byId = new Map();
+            const addCandidate = (item, fromLocal) => {
+                const key = String(item.id);
+                const prev = byId.get(key);
+                if (!prev) {
+                    byId.set(key, item);
+                    return;
+                }
+                const prevTs = prev.ts || 0;
+                const curTs = item.ts || 0;
+                if (curTs > prevTs || (curTs === prevTs && fromLocal)) {
+                    // Preserve local-only drawings/highlights/eliminated if timestamps are equal
+                    const mergedItem = { ...item };
+                    if (!mergedItem.drawings && prev.drawings) mergedItem.drawings = prev.drawings;
+                    if (!mergedItem.highlights && prev.highlights) mergedItem.highlights = prev.highlights;
+                    if (!mergedItem.eliminated && prev.eliminated) mergedItem.eliminated = prev.eliminated;
+                    if (!mergedItem._legacyFallback && prev._legacyFallback) mergedItem._legacyFallback = prev._legacyFallback;
+                    byId.set(key, mergedItem);
+                }
+            };
+            cloudNorm.items.forEach(it => addCandidate(it, false));
+            localNorm.items.forEach(it => addCandidate(it, true));
+
+            const alive = [];
+            for (const item of byId.values()) {
+                const clearedAt = mergedCleared[String(item.id)] || 0;
+                if (clearedAt < (item.ts || 0)) {
+                    alive.push(item);
+                }
+            }
+            const prunedCleared = {};
+            Object.entries(mergedCleared)
+                .sort((a, b) => (b[1] || 0) - (a[1] || 0))
+                .slice(0, 12)
+                .forEach(([k, v]) => { prunedCleared[k] = v; });
+
+            return {
+                items: enforcePerModuleCap(alive, 2),
+                cleared: prunedCleared
+            };
+        }
+        window.mergeInProgressStores = mergeInProgressStores;
+
         function isCompactQueue(queue) {
             if (!Array.isArray(queue) || queue.length === 0) return false;
             return !queue[0].o || !Array.isArray(queue[0].o);
@@ -9028,8 +9590,17 @@
                 delete syncData.examsHistory;
             }
             if (syncData.pendingExams) {
-                updateArgs.push('pendingExams', compactPendingExams(syncData.pendingExams));
                 delete syncData.pendingExams;
+            }
+            delete syncData.inProgressExams;
+
+            const currentInProgressPayload = buildCompactInProgressCloudPayload(readLocalInProgressStore());
+            const currentInProgressJson = JSON.stringify(currentInProgressPayload);
+            const inProgressChanged = (_lastSyncedInProgressJson !== null)
+                ? (currentInProgressJson !== _lastSyncedInProgressJson)
+                : (currentInProgressPayload.items.length > 0 || Object.keys(currentInProgressPayload.cleared).length > 0);
+            if (inProgressChanged) {
+                updateArgs.push('inProgressExams', currentInProgressPayload);
             }
 
             // Daily progress
@@ -9063,6 +9634,9 @@
                 if (updateArgs.length > 0) {
                     await updateDoc(userRef, ...updateArgs);
                 }
+                if (inProgressChanged) {
+                    _lastSyncedInProgressJson = currentInProgressJson;
+                }
                 if (window.persistPendingDeltas) window.persistPendingDeltas();
                 if (Object.keys(window.pendingQuestionDeltas || {}).length === 0 &&
                     Object.keys(window.pendingFavoriteDeltas || {}).length === 0 &&
@@ -9080,6 +9654,9 @@
                         await setDoc(userRef, { createdAt: Date.now() }, { merge: true });
                         if (updateArgs.length > 0) {
                             await updateDoc(userRef, ...updateArgs);
+                        }
+                        if (inProgressChanged) {
+                            _lastSyncedInProgressJson = currentInProgressJson;
                         }
                         if (window.persistPendingDeltas) window.persistPendingDeltas();
                         localStorage.removeItem('medStorm_unsaved_changes');
@@ -9107,9 +9684,21 @@
             }
         };
 
+        window.hasInProgressSyncPending = function () {
+            try {
+                const payload = buildCompactInProgressCloudPayload(readLocalInProgressStore());
+                const json = JSON.stringify(payload);
+                return (_lastSyncedInProgressJson !== null)
+                    ? (json !== _lastSyncedInProgressJson)
+                    : (payload.items.length > 0 || Object.keys(payload.cleared).length > 0);
+            } catch (e) {
+                return false;
+            }
+        };
+
         window.saveUserData = function (field, value, immediate = false) {
             if (!window.currentUserId) return;
-            if (field === 'progress' || field === 'stats') {
+            if (field === 'progress' || field === 'stats' || field === 'inProgressExams') {
                 localStorage.setItem('medStorm_unsaved_changes', 'true');
                 updateSyncStatusUI('pending');
                 if (syncTimer) clearTimeout(syncTimer);
@@ -9176,11 +9765,17 @@
 
         // Flush immediately when app is hidden or closed (mobile tab switch, screen lock)
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && window.flushSync) {
-                window.flushSync();
+            if (document.hidden) {
+                if (typeof window.saveInProgressExamLocal === 'function') {
+                    window.saveInProgressExamLocal(true);
+                }
+                if (window.flushSync) window.flushSync();
             }
         });
         window.addEventListener('pagehide', () => {
+            if (typeof window.saveInProgressExamLocal === 'function') {
+                window.saveInProgressExamLocal(true);
+            }
             if (window.flushSync) window.flushSync();
         });
 
@@ -9439,18 +10034,36 @@
                     if (hadUnsaved) {
                         try {
                             const lh = JSON.parse(localStorage.getItem('medStormExamsHistory') || 'null');
-                            const lp = JSON.parse(localStorage.getItem('medStormPendingExams') || 'null');
                             if (Array.isArray(lh)) { AppState.examsHistory = lh; if (window.saveUserData) window.saveUserData('examsHistory', lh); }
                             else if (data.examsHistory !== undefined) { AppState.examsHistory = data.examsHistory || []; localStorage.setItem('medStormExamsHistory', JSON.stringify(AppState.examsHistory)); }
-                            if (Array.isArray(lp)) { AppState.pendingExams = lp; if (window.saveUserData) window.saveUserData('pendingExams', lp); }
-                            else if (data.pendingExams !== undefined) { AppState.pendingExams = data.pendingExams || []; localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams)); }
                         } catch (e) {
                             if (data.examsHistory !== undefined) { AppState.examsHistory = data.examsHistory || []; localStorage.setItem('medStormExamsHistory', JSON.stringify(AppState.examsHistory)); }
-                            if (data.pendingExams !== undefined) { AppState.pendingExams = data.pendingExams || []; localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams)); }
                         }
                     } else {
                         if (data.examsHistory !== undefined) { AppState.examsHistory = data.examsHistory || []; localStorage.setItem('medStormExamsHistory', JSON.stringify(AppState.examsHistory)); }
-                        if (data.pendingExams !== undefined) { AppState.pendingExams = data.pendingExams || []; localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams)); }
+                    }
+
+                    // Merge in-progress exams preferring whichever copy (localStorage or user doc) has newer timestamp
+                    try {
+                        const localStore = readLocalInProgressStore();
+                        let cloudInProgressRaw = data.inProgressExams;
+                        if (cloudInProgressRaw === undefined && Array.isArray(data.pendingExams) && data.pendingExams.length > 0) {
+                            cloudInProgressRaw = data.pendingExams;
+                        }
+                        const cloudOnlyNorm = normalizeInProgressStore(cloudInProgressRaw);
+                        _lastSyncedInProgressJson = JSON.stringify(buildCompactInProgressCloudPayload(cloudOnlyNorm));
+                        const mergedStore = mergeInProgressStores(localStore, cloudInProgressRaw);
+                        writeLocalInProgressStore(mergedStore);
+                        const activeId = localStorage.getItem(ACTIVE_EXAM_ID_KEY);
+                        if (activeId && !mergedStore.items.some(it => String(it.id) === String(activeId))) {
+                            localStorage.removeItem(ACTIVE_EXAM_ID_KEY);
+                        }
+                        if (typeof renderExamHistory === 'function') {
+                            const histView = document.getElementById('view-history');
+                            if (histView && histView.classList.contains('active')) renderExamHistory();
+                        }
+                    } catch (e) {
+                        console.warn("Failed to merge in-progress exams:", e);
                     }
 
                     AppState.totalQuestionsSolved = Math.max(data.totalQuestionsSolved || 0, AppState.totalQuestionsSolved || 0);
@@ -9641,7 +10254,7 @@
                         }
                     } catch (e) { console.warn('lastSeen update failed:', e); }
 
-                    fetchQuestionsFromDB().catch(err => {
+                    const questionsInitPromise = fetchQuestionsFromDB().catch(err => {
                         console.warn("Background questions load failed:", err);
                     });
                     if (typeof window.fetchLockedModules === 'function') {
@@ -9655,11 +10268,31 @@
                     }
                     lastAdminFieldsRefreshTime = Date.now();
                     lastCloudSyncFocusTime = Date.now();
-                    const inActiveQuiz = document.body.classList.contains('focus-mode') ||
+                    let restoredActiveExam = false;
+                    try {
+                        const activeExamId = localStorage.getItem(ACTIVE_EXAM_ID_KEY);
+                        const store = readLocalInProgressStore();
+                        if (activeExamId && store.items.some(it => String(it.id) === String(activeExamId)) && typeof window.resumeExam === 'function') {
+                            await questionsInitPromise;
+                            restoredActiveExam = await window.resumeExam(activeExamId, { isAutoRestore: true });
+                            if (!restoredActiveExam) {
+                                localStorage.removeItem(ACTIVE_EXAM_ID_KEY);
+                            }
+                        } else if (activeExamId) {
+                            localStorage.removeItem(ACTIVE_EXAM_ID_KEY);
+                        }
+                    } catch (restoreErr) {
+                        console.warn("Auto-restore active exam failed:", restoreErr);
+                        try { localStorage.removeItem(ACTIVE_EXAM_ID_KEY); } catch (e) { }
+                    }
+                    const inActiveQuiz = restoredActiveExam || document.body.classList.contains('focus-mode') ||
                         (window.Session && Array.isArray(window.Session.queue) && window.Session.queue.length > 0 && !window.Session.reviewing);
                     if (!inActiveQuiz) {
                         const lastMode = localStorage.getItem('medStormLastMode') || 'dashboard';
                         switchMode(lastMode);
+                        if (typeof window.maybeShowUnfinishedExamBanner === 'function') {
+                            window.maybeShowUnfinishedExamBanner();
+                        }
                     }
                     if (typeof loadPrivacySetting === 'function') loadPrivacySetting();
                 } else {
@@ -10271,6 +10904,9 @@
                 localStorage.removeItem('medStormStats');
                 localStorage.removeItem('medStormExamsHistory');
                 localStorage.removeItem('medStormPendingExams');
+                localStorage.removeItem(IN_PROGRESS_STORAGE_KEY);
+                localStorage.removeItem(ACTIVE_EXAM_ID_KEY);
+                _lastSyncedInProgressJson = null;
                 localStorage.removeItem('medStorm_totalQuestionsSolved');
                 localStorage.removeItem('medStorm_isTerm1Active');
                 localStorage.removeItem('medStorm_isTerm2Active');
@@ -11004,6 +11640,7 @@
                         selection.removeAllRanges();
                         if (!Session.highlights) Session.highlights = {};
                         Session.highlights[Session.index] = qTextNode.innerHTML;
+                        if (typeof window.saveInProgressExamLocal === 'function') window.saveInProgressExamLocal(true);
                     } catch (e) {
 
                     }
@@ -11020,7 +11657,9 @@
                 }
                 parent.removeChild(e.target);
 
+                if (!Session.highlights) Session.highlights = {};
                 Session.highlights[Session.index] = this.innerHTML;
+                if (typeof window.saveInProgressExamLocal === 'function') window.saveInProgressExamLocal(true);
             }
         });
     </script>
@@ -11029,6 +11668,10 @@
             document.getElementById('start-modal').classList.remove('active');
             document.getElementById('note-modal').classList.remove('active');
             document.getElementById('map-overlay').classList.remove('active');
+            if (typeof saveInProgressExamLocal === 'function' && document.getElementById('view-quiz').classList.contains('active') && !Session.reviewing && Session.queue && Session.queue.length > 0) {
+                saveInProgressExamLocal(true);
+                try { localStorage.removeItem('medStorm_activeExamId'); } catch (err) { }
+            }
 
             if (e.state && e.state.mode) {
                 switchMode(e.state.mode, true);
@@ -11069,6 +11712,23 @@
                 'Final Toxicology & Emergency Medicine': {}
             };
 
+            function loadInitialInProgressItems() {
+                try {
+                    const raw = localStorage.getItem('medStorm_inProgressExams');
+                    if (raw !== null) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.items)) return parsed.items.filter(it => it && it.id && it.m && Array.isArray(it.q) && it.q.length > 0);
+                        if (Array.isArray(parsed)) return parsed.filter(it => it && it.id && it.m);
+                    }
+                    const legacy = localStorage.getItem('medStormPendingExams');
+                    if (legacy) {
+                        const lp = JSON.parse(legacy);
+                        if (Array.isArray(lp)) return lp.filter(it => it && it.id && (it.m || it.module));
+                    }
+                } catch (e) { }
+                return [];
+            }
+
             const AppState = {
                 username: localStorage.getItem('medStorm_username') || '',
                 theme: localStorage.getItem('medStormTheme') || 'dark',
@@ -11078,6 +11738,7 @@
                 stats: JSON.parse(localStorage.getItem('medStormStats')) || { dailyProgress: {}, moduleTime: {}, totalTime: 0, attemptedQuestions: {} },
                 examsHistory: JSON.parse(localStorage.getItem('medStormExamsHistory')) || [],
                 pendingExams: JSON.parse(localStorage.getItem('medStormPendingExams')) || [],
+                inProgressExams: loadInitialInProgressItems(),
                 totalQuestionsSolved: parseInt(localStorage.getItem('medStorm_totalQuestionsSolved') || '0', 10),
                 points: parseInt(localStorage.getItem('medStormPoints') || '0', 10),
                 isTerm1Active: localStorage.getItem('medStorm_isTerm1Active') === 'true',
@@ -11086,8 +11747,8 @@
             };
 
             const Session = {
-                module: null, mode: 'normal', quizMode: 'practice',
-                queue: [], answers: [], index: 0, score: 0,
+                examId: null, module: null, mode: 'normal', quizMode: 'practice',
+                queue: [], answers: [], index: 0, score: 0, flags: [], eliminated: {},
                 timer: null, settings: { count: 5, time: 0 },
                 reviewing: false, selectedSubtopics: []
             };
@@ -11109,6 +11770,7 @@
                         stats: { dailyProgress: {}, moduleTime: {}, totalTime: 0, attemptedQuestions: {} },
                         examsHistory: [],
                         pendingExams: [],
+                        inProgressExams: [],
                         totalQuestionsSolved: 0,
                         points: 0,
                         isTerm1Active: false,
@@ -11183,7 +11845,15 @@
             updateThemeIcons();
             document.addEventListener('keydown', handleKeyboard);
 
-            if (!document.body.classList.contains('focus-mode')) {
+            let hasActiveExamOnReload = false;
+            try {
+                const activeId = localStorage.getItem('medStorm_activeExamId');
+                if (activeId && Array.isArray(AppState.inProgressExams) && AppState.inProgressExams.some(it => String(it.id) === String(activeId))) {
+                    hasActiveExamOnReload = true;
+                }
+            } catch (e) { }
+
+            if (!document.body.classList.contains('focus-mode') && !hasActiveExamOnReload) {
                 document.querySelectorAll('.view-section').forEach(el => {
                     el.classList.remove('active');
                     el.style.display = 'none';
@@ -11547,6 +12217,10 @@
         function startSession() {
             preloadVotes();
             SessionStartTime = Date.now();
+            secondsElapsed = (typeof Session._resumeElapsedSeconds === 'number' && Session._resumeElapsedSeconds >= 0)
+                ? Session._resumeElapsedSeconds
+                : 0;
+            Session._resumeElapsedSeconds = 0;
             const pill = document.getElementById('main-quiz-timer');
             if (pill) {
                 pill.classList.remove('hidden', 'warning');
@@ -11564,10 +12238,11 @@
                     const s = (Math.max(0, timeLeft) % 60).toString().padStart(2, '0');
                     timerTextEl.innerText = `${m}:${s}`;
                 } else {
-                    timerTextEl.innerText = "00:00";
+                    const m0 = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                    const s0 = (secondsElapsed % 60).toString().padStart(2, '0');
+                    timerTextEl.innerText = `${m0}:${s0}`;
                 }
             }
-            secondsElapsed = 0;
             clearInterval(globalStopwatch);
             globalStopwatch = setInterval(() => {
                 if (!Session.reviewing) {
@@ -11577,6 +12252,9 @@
                         const s = (secondsElapsed % 60).toString().padStart(2, '0');
                         const tEl = document.getElementById('timer-text');
                         if (tEl) tEl.innerText = `${m}:${s}`;
+                    }
+                    if (secondsElapsed % 5 === 0 && typeof window.saveInProgressExamLocal === 'function') {
+                        window.saveInProgressExamLocal(true);
                     }
                 }
             }, 1000);
@@ -11665,6 +12343,11 @@
         }
 
         function switchMode(mode, fromHistory = false) {
+            const quizViewEl = document.getElementById('view-quiz');
+            if (quizViewEl && quizViewEl.classList.contains('active') && !Session.reviewing && Session.queue && Session.queue.length > 0) {
+                if (typeof window.saveInProgressExamLocal === 'function') window.saveInProgressExamLocal(true);
+                try { localStorage.removeItem('medStorm_activeExamId'); } catch (e) { }
+            }
             clearTimeout(Session.timer);
             clearInterval(Session.timer);
             clearInterval(globalStopwatch);
@@ -12136,6 +12819,7 @@
             const btn = document.createElement('button');
             btn.className = 'subtopic-btn';
             btn.dataset.count = count;
+            btn.dataset.value = value;
 
             const displayLabel = label.replace(/^\d+\.\s*/, "");
 
@@ -12318,13 +13002,525 @@
             document.getElementById('premium-lock-modal').classList.remove('active');
         };
 
-        async function openStartModal(modName, isMistakes, autoExpandGroupKey) {
+        function getInProgressExamsForModule(modName) {
+            if (!modName) return [];
+            const store = window.readLocalInProgressStore ? window.readLocalInProgressStore() : { items: [] };
+            return (store.items || []).filter(e => e.m === modName).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        }
+        window.getInProgressExamsForModule = getInProgressExamsForModule;
+
+        function saveInProgressExamLocal(isTimerTickOnly = false) {
+            try {
+                if (!Session || Session.reviewing || Session.isSinglePreview) return;
+                if (!Array.isArray(Session.queue) || Session.queue.length === 0 || !Session.module) return;
+                const quizView = document.getElementById('view-quiz');
+                if (!quizView || !quizView.classList.contains('active')) return;
+
+                if (!Session.examId) {
+                    Session.examId = Session.resumingId || Date.now();
+                }
+                Session.resumingId = Session.examId;
+
+                const qIds = window.encodeCompactQueueIds
+                    ? window.encodeCompactQueueIds(Session.queue, Session.module)
+                    : Session.queue.map(q => (q && q.id) ? String(q.id) : (q && q.q ? String(q.q) : '')).filter(Boolean);
+                if (qIds.length === 0) return;
+
+                const compactAns = window.encodeCompactAnswers
+                    ? window.encodeCompactAnswers(Session.answers)
+                    : (Session.answers || []);
+
+                const flags = Array.isArray(Session.flags)
+                    ? [...new Set(Session.flags.filter(n => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < Session.queue.length))].sort((a, b) => a - b)
+                    : [];
+
+                const entry = {
+                    id: Session.examId,
+                    m: Session.module,
+                    md: Session.mode || (Session.module === 'Favorites' ? 'favorites' : 'normal'),
+                    qm: Session.quizMode || 'exam',
+                    q: qIds,
+                    a: compactAns,
+                    i: Math.max(0, Math.min(Session.index || 0, Session.queue.length - 1)),
+                    et: Math.max(0, Math.floor(secondsElapsed || 0)),
+                    st: {
+                        c: (Session.settings && Session.settings.count !== undefined) ? Session.settings.count : Session.queue.length,
+                        t: (Session.settings && typeof Session.settings.time === 'number') ? Session.settings.time : 0
+                    },
+                    ts: Date.now()
+                };
+                if (Array.isArray(Session.selectedSubtopics) && Session.selectedSubtopics.length > 0) {
+                    entry.sb = [...Session.selectedSubtopics];
+                }
+                if (flags.length > 0) entry.f = flags;
+                if (Session.settings && Session.settings.time > 0 && typeof Session.examTimeLeft === 'number' && Number.isFinite(Session.examTimeLeft)) {
+                    entry.tl = Math.max(0, Math.floor(Session.examTimeLeft));
+                }
+                if (Session.quizMode === 'tutor' && Session.settings && Session.settings.time > 0 && Array.isArray(Session.questionTimes)) {
+                    entry.qt = Session.questionTimes.map(t => Math.max(0, Math.floor(t || 0)));
+                }
+                if (Session.drawings && Object.keys(Session.drawings).length > 0) {
+                    entry.drawings = window.compactDrawings ? window.compactDrawings(Session.drawings) : Session.drawings;
+                }
+                if (Session.highlights && Object.keys(Session.highlights).length > 0) {
+                    entry.highlights = Session.highlights;
+                }
+                if (Session.eliminated && Object.keys(Session.eliminated).length > 0) {
+                    entry.eliminated = Session.eliminated;
+                }
+
+                const store = window.readLocalInProgressStore ? window.readLocalInProgressStore() : { items: [], cleared: {} };
+                const existingIdx = store.items.findIndex(it => String(it.id) === String(entry.id));
+                if (existingIdx !== -1) {
+                    store.items[existingIdx] = entry;
+                } else {
+                    store.items.unshift(entry);
+                }
+                if (store.cleared && store.cleared[String(entry.id)]) {
+                    delete store.cleared[String(entry.id)];
+                }
+                if (window.writeLocalInProgressStore) {
+                    window.writeLocalInProgressStore(store);
+                } else {
+                    localStorage.setItem('medStorm_inProgressExams', JSON.stringify(store));
+                    AppState.inProgressExams = store.items;
+                }
+                localStorage.setItem('medStorm_activeExamId', String(entry.id));
+            } catch (e) {
+                console.warn('saveInProgressExamLocal failed:', e);
+            }
+        }
+        window.saveInProgressExamLocal = saveInProgressExamLocal;
+
+        function clearInProgressExam(id, options = {}) {
+            if (id === undefined || id === null) return;
+            try {
+                const strId = String(id);
+                const store = window.readLocalInProgressStore ? window.readLocalInProgressStore() : { items: [], cleared: {} };
+                store.items = (store.items || []).filter(e => String(e.id) !== strId);
+                if (!store.cleared || typeof store.cleared !== 'object') store.cleared = {};
+                store.cleared[strId] = Date.now();
+                if (window.writeLocalInProgressStore) {
+                    window.writeLocalInProgressStore(store);
+                } else {
+                    localStorage.setItem('medStorm_inProgressExams', JSON.stringify(store));
+                    AppState.inProgressExams = store.items;
+                }
+                if (localStorage.getItem('medStorm_activeExamId') === strId) {
+                    localStorage.removeItem('medStorm_activeExamId');
+                }
+                if (Array.isArray(AppState.pendingExams) && AppState.pendingExams.some(e => String(e.id) === strId)) {
+                    AppState.pendingExams = AppState.pendingExams.filter(e => String(e.id) !== strId);
+                    localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams));
+                }
+                if (options.scheduleSync && window.saveUserData) {
+                    window.saveUserData('inProgressExams', true, false);
+                }
+            } catch (e) {
+                console.warn('clearInProgressExam failed:', e);
+            }
+        }
+        window.clearInProgressExam = clearInProgressExam;
+
+        function closeUnfinishedExamModal() {
+            const m = document.getElementById('unfinished-exam-modal');
+            if (m) m.classList.remove('active');
+        }
+        window.closeUnfinishedExamModal = closeUnfinishedExamModal;
+
+        function closeChooseDeleteExamModal() {
+            const m = document.getElementById('choose-delete-exam-modal');
+            if (m) m.classList.remove('active');
+        }
+        window.closeChooseDeleteExamModal = closeChooseDeleteExamModal;
+
+        function closeConfirmDeleteInProgressModal() {
+            const m = document.getElementById('confirm-delete-inprogress-modal');
+            if (m) m.classList.remove('active');
+        }
+        window.closeConfirmDeleteInProgressModal = closeConfirmDeleteInProgressModal;
+
+        function openChooseDeleteExamModal(modName, onDeletedProceed) {
+            const existing = getInProgressExamsForModule(modName);
+            const modal = document.getElementById('choose-delete-exam-modal');
+            const listEl = document.getElementById('choose-delete-exam-list');
+            const descEl = document.getElementById('choose-delete-exam-desc');
+            if (!modal || !listEl) return;
+
+            if (descEl) {
+                descEl.textContent = `${modName} already has ${existing.length} in-progress exams (max 2 per module). Choose which one to delete to start a new exam:`;
+            }
+            listEl.innerHTML = '';
+            existing.forEach(item => {
+                const totalQ = Array.isArray(item.q) ? item.q.length : 0;
+                const answeredCount = Array.isArray(item.a) ? item.a.filter(x => x !== '' && x !== null && x !== undefined).length : 0;
+                const curQ = (item.i || 0) + 1;
+                const modeLabel = item.qm === 'exam' ? 'Exam Mode' : 'Tutor Mode';
+                const dateLabel = item.ts ? new Date(item.ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:var(--bg-darker); border:1px solid var(--border-color);';
+                row.innerHTML = `
+                    <div style="text-align:left; min-width:0;">
+                        <div style="font-weight:700; font-size:0.95rem; color:var(--text-light);">Question ${curQ} of ${totalQ}</div>
+                        <div style="font-size:0.8rem; color:var(--text-gray); margin-top:2px;">${answeredCount} answered • ${modeLabel}${dateLabel ? ' • ' + dateLabel : ''}</div>
+                    </div>
+                `;
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'quiz-btn';
+                delBtn.style.cssText = 'padding:8px 14px; background:rgba(239,68,68,0.14); color:#F87171; border:1px solid rgba(239,68,68,0.35); border-radius:10px; font-weight:700; cursor:pointer; flex-shrink:0;';
+                delBtn.innerHTML = '<i class="ri-delete-bin-line"></i> Delete';
+                delBtn.onclick = () => {
+                    clearInProgressExam(item.id, { scheduleSync: true });
+                    closeChooseDeleteExamModal();
+                    if (typeof renderExamHistory === 'function' && document.getElementById('view-history') && document.getElementById('view-history').classList.contains('active')) {
+                        renderExamHistory();
+                    }
+                    if (typeof onDeletedProceed === 'function') onDeletedProceed();
+                };
+                row.appendChild(delBtn);
+                listEl.appendChild(row);
+            });
+            modal.classList.add('active');
+        }
+        window.openChooseDeleteExamModal = openChooseDeleteExamModal;
+
+        function confirmBeforeStartingExam(modName, onProceedNew) {
+            const existing = getInProgressExamsForModule(modName);
+            if (existing.length === 0) {
+                onProceedNew();
+                return;
+            }
+            const latest = existing[0];
+            const qNum = (latest.i || 0) + 1;
+            const modal = document.getElementById('unfinished-exam-modal');
+            const msgEl = document.getElementById('unfinished-exam-modal-msg');
+            const contBtn = document.getElementById('btn-unfinished-continue');
+            const newBtn = document.getElementById('btn-unfinished-start-new');
+            if (!modal || !contBtn || !newBtn) {
+                onProceedNew();
+                return;
+            }
+            if (msgEl) {
+                msgEl.textContent = `You have an unfinished exam at question ${qNum}. Continue it or start a new one?`;
+            }
+            contBtn.onclick = () => {
+                closeUnfinishedExamModal();
+                resumeExam(latest.id);
+            };
+            newBtn.onclick = () => {
+                closeUnfinishedExamModal();
+                if (existing.length >= 2) {
+                    openChooseDeleteExamModal(modName, onProceedNew);
+                } else {
+                    onProceedNew();
+                }
+            };
+            modal.classList.add('active');
+        }
+        window.confirmBeforeStartingExam = confirmBeforeStartingExam;
+
+        window._unfinishedBannerExamId = null;
+        window._unfinishedBannerShownThisSession = false;
+        let _bannerDeleteResetTimer = null;
+
+        function maybeShowUnfinishedExamBanner() {
+            if (window._unfinishedBannerShownThisSession) return;
+            const store = window.readLocalInProgressStore ? window.readLocalInProgressStore() : { items: AppState.inProgressExams || [] };
+            const items = (store.items || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            if (items.length === 0) return;
+
+            const quizView = document.getElementById('view-quiz');
+            if (quizView && quizView.classList.contains('active')) return;
+
+            const latest = items[0];
+            window._unfinishedBannerExamId = latest.id;
+            window._unfinishedBannerShownThisSession = true;
+
+            const banner = document.getElementById('unfinished-exam-banner');
+            const metaEl = document.getElementById('unfinished-banner-meta');
+            const delBtn = document.getElementById('unfinished-banner-delete');
+            if (!banner) return;
+
+            if (metaEl) {
+                const totalQ = Array.isArray(latest.q) ? latest.q.length : 0;
+                metaEl.textContent = `${latest.m} • Question ${(latest.i || 0) + 1}${totalQ ? '/' + totalQ : ''}`;
+            }
+            if (delBtn) {
+                delBtn.dataset.confirming = 'false';
+                delBtn.textContent = 'Delete';
+                delBtn.style.background = 'rgba(239, 68, 68, 0.12)';
+                delBtn.style.color = '#F87171';
+            }
+            banner.style.display = 'flex';
+        }
+        window.maybeShowUnfinishedExamBanner = maybeShowUnfinishedExamBanner;
+
+        function dismissUnfinishedBanner() {
+            const banner = document.getElementById('unfinished-exam-banner');
+            if (banner) banner.style.display = 'none';
+            if (_bannerDeleteResetTimer) { clearTimeout(_bannerDeleteResetTimer); _bannerDeleteResetTimer = null; }
+        }
+        window.dismissUnfinishedBanner = dismissUnfinishedBanner;
+
+        function continueFromUnfinishedBanner() {
+            const targetId = window._unfinishedBannerExamId;
+            dismissUnfinishedBanner();
+            if (targetId) resumeExam(targetId);
+        }
+        window.continueFromUnfinishedBanner = continueFromUnfinishedBanner;
+
+        function handleUnfinishedBannerDeleteTap() {
+            const delBtn = document.getElementById('unfinished-banner-delete');
+            if (!delBtn) return;
+            if (delBtn.dataset.confirming !== 'true') {
+                delBtn.dataset.confirming = 'true';
+                delBtn.textContent = 'Confirm Delete?';
+                delBtn.style.background = 'var(--primary-red)';
+                delBtn.style.color = '#ffffff';
+                if (_bannerDeleteResetTimer) clearTimeout(_bannerDeleteResetTimer);
+                _bannerDeleteResetTimer = setTimeout(() => {
+                    delBtn.dataset.confirming = 'false';
+                    delBtn.textContent = 'Delete';
+                    delBtn.style.background = 'rgba(239, 68, 68, 0.12)';
+                    delBtn.style.color = '#F87171';
+                }, 4000);
+                return;
+            }
+            const targetId = window._unfinishedBannerExamId;
+            dismissUnfinishedBanner();
+            if (targetId) {
+                clearInProgressExam(targetId, { scheduleSync: true });
+                if (typeof renderExamHistory === 'function' && document.getElementById('view-history') && document.getElementById('view-history').classList.contains('active')) {
+                    renderExamHistory();
+                }
+                if (window.showToast) window.showToast('Unfinished exam deleted', 'success');
+            }
+        }
+        window.handleUnfinishedBannerDeleteTap = handleUnfinishedBannerDeleteTap;
+
+        function toggleQuestionFlag() {
+            if (!Session.queue || Session.index === undefined || !Session.queue[Session.index]) return;
+            if (!Array.isArray(Session.flags)) Session.flags = [];
+            const idxPos = Session.flags.indexOf(Session.index);
+            if (idxPos === -1) {
+                Session.flags.push(Session.index);
+                Session.flags.sort((a, b) => a - b);
+            } else {
+                Session.flags.splice(idxPos, 1);
+            }
+            const isFlagged = Session.flags.includes(Session.index);
+            const flagBtn = document.getElementById('btn-flag');
+            if (flagBtn) {
+                flagBtn.classList.toggle('active', isFlagged);
+                const icon = flagBtn.querySelector('i');
+                if (icon) icon.className = isFlagged ? 'ri-flag-fill' : 'ri-flag-line';
+            }
+            saveInProgressExamLocal();
+        }
+        window.toggleQuestionFlag = toggleQuestionFlag;
+
+        // --- "Save my choices" for Solve setup modal (localStorage only, zero Firebase usage) ---
+        function getSolveChoicesStorageKey(modName) {
+            return 'medStorm_solveChoices_' + encodeURIComponent(String(modName || ''));
+        }
+        window.getSolveChoicesStorageKey = getSolveChoicesStorageKey;
+
+        function readSavedSolveChoices(modName) {
+            if (!modName) return null;
+            try {
+                const raw = localStorage.getItem(getSolveChoicesStorageKey(modName));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+                if (parsed.v !== 1 || parsed.on !== true) return null;
+
+                const sub = Array.isArray(parsed.sub)
+                    ? [...new Set(parsed.sub.filter(s => typeof s === 'string' && s.trim() !== ''))]
+                    : [];
+                const qm = parsed.qm === 'exam' ? 'exam' : 'tutor';
+                let cnt = parsed.cnt;
+                let customCnt = !!parsed.customCnt;
+                if (cnt !== 'max') {
+                    const n = parseInt(cnt, 10);
+                    if (!Number.isFinite(n) || n <= 0) {
+                        cnt = 5;
+                        customCnt = false;
+                    } else {
+                        cnt = Math.min(250, n);
+                    }
+                }
+                return { v: 1, on: true, sub, cnt, customCnt, qm };
+            } catch (e) {
+                return null;
+            }
+        }
+        window.readSavedSolveChoices = readSavedSolveChoices;
+
+        function deleteSavedSolveChoices(modName) {
+            if (!modName) return;
+            try {
+                localStorage.removeItem(getSolveChoicesStorageKey(modName));
+            } catch (e) { }
+        }
+        window.deleteSavedSolveChoices = deleteSavedSolveChoices;
+
+        function saveCurrentSolveChoices(modName) {
+            if (!modName) return;
+            try {
+                const customInput = document.getElementById('custom-count');
+                const customRaw = customInput ? customInput.value.trim() : '';
+                let cnt = Session.settings ? Session.settings.count : 5;
+                let customCnt = false;
+                if (customRaw !== '') {
+                    const parsedCustom = parseInt(customRaw, 10);
+                    if (Number.isFinite(parsedCustom) && parsedCustom > 0) {
+                        cnt = Math.min(250, parsedCustom);
+                        customCnt = true;
+                    }
+                }
+                if (!customCnt && cnt !== 'max') {
+                    const n = parseInt(cnt, 10);
+                    cnt = (Number.isFinite(n) && n > 0) ? Math.min(250, n) : 5;
+                }
+                const payload = {
+                    v: 1,
+                    on: true,
+                    sub: Array.isArray(Session.selectedSubtopics) ? [...new Set(Session.selectedSubtopics.filter(s => typeof s === 'string'))] : [],
+                    cnt,
+                    customCnt,
+                    qm: Session.quizMode === 'exam' ? 'exam' : 'tutor'
+                };
+                localStorage.setItem(getSolveChoicesStorageKey(modName), JSON.stringify(payload));
+            } catch (e) {
+                console.warn('Failed to save solve choices:', e);
+            }
+        }
+        window.saveCurrentSolveChoices = saveCurrentSolveChoices;
+
+        function onSaveChoicesToggleChange(isOn) {
+            if (!isOn && Session && Session.module) {
+                deleteSavedSolveChoices(Session.module);
+            }
+        }
+        window.onSaveChoicesToggleChange = onSaveChoicesToggleChange;
+
+        function applyCountChoiceToModal(cnt, customCnt) {
+            const customEl = document.getElementById('custom-count');
+            const chips = Array.from(document.querySelectorAll('#count-chips .chip'));
+            chips.forEach(c => c.classList.remove('active'));
+            if (customEl) customEl.value = '';
+
+            if (cnt === 'max') {
+                const maxChip = chips.find(c => (c.getAttribute('onclick') || '').includes("'max'"));
+                if (maxChip) {
+                    maxChip.classList.add('active');
+                    Session.settings.count = 'max';
+                    return;
+                }
+            }
+
+            const n = (cnt === 'max') ? 250 : Math.max(1, Math.min(250, parseInt(cnt, 10) || 5));
+            if (!customCnt) {
+                const matchingChip = chips.find(c => {
+                    const attr = c.getAttribute('onclick') || '';
+                    return attr.includes(`'count', ${n},`) || attr.includes(`'count',${n},`);
+                });
+                if (matchingChip) {
+                    matchingChip.classList.add('active');
+                    Session.settings.count = n;
+                    return;
+                }
+            }
+            if (customEl) customEl.value = String(n);
+            Session.settings.count = n;
+        }
+
+        function restoreSavedSolveChoices(modName, opts = {}) {
+            const toggle = document.getElementById('save-choices-toggle');
+            const saved = readSavedSolveChoices(modName);
+            if (toggle) toggle.checked = !!(saved && saved.on);
+            if (!saved || !saved.on) return false;
+
+            const modeBtns = document.querySelectorAll('#feedback-section .mode-btn');
+            if (saved.qm === 'exam' && modeBtns[1]) {
+                setQuizMode('exam', modeBtns[1]);
+            } else if (modeBtns[0]) {
+                setQuizMode('tutor', modeBtns[0]);
+            }
+
+            applyCountChoiceToModal(saved.cnt, saved.customCnt);
+
+            const subContainer = document.getElementById('subtopic-section');
+            const isSubtopicVisible = subContainer && subContainer.style.display !== 'none';
+            if (isSubtopicVisible) {
+                Session.selectedSubtopics = [];
+                document.querySelectorAll('#subtopic-grid .subtopic-btn.active').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('#subtopic-grid .group-checkbox').forEach(cb => {
+                    cb.checked = false;
+                    cb.indeterminate = false;
+                });
+
+                const btnMap = new Map();
+                document.querySelectorAll('#subtopic-grid .subtopic-btn').forEach(btn => {
+                    const val = btn.dataset.value;
+                    const cnt = parseInt(btn.dataset.count || '0', 10);
+                    if (val && cnt > 0) btnMap.set(val, btn);
+                });
+
+                const flatCbMap = new Map();
+                document.querySelectorAll('#subtopic-grid .group-checkbox').forEach(cb => {
+                    const key = cb.dataset.subjectKey;
+                    if (key && !cb.disabled) flatCbMap.set(key, cb);
+                });
+
+                saved.sub.forEach(val => {
+                    if (btnMap.has(val)) {
+                        btnMap.get(val).classList.add('active');
+                        if (!Session.selectedSubtopics.includes(val)) Session.selectedSubtopics.push(val);
+                    } else if (flatCbMap.has(val)) {
+                        flatCbMap.get(val).checked = true;
+                        if (!Session.selectedSubtopics.includes(val)) Session.selectedSubtopics.push(val);
+                    }
+                });
+
+                document.querySelectorAll('#subtopic-grid .subtopic-group').forEach(group => {
+                    if (typeof group._syncCheckbox === 'function') group._syncCheckbox();
+                });
+
+                const selectAllBtn = document.getElementById('select-all-btn');
+                if (selectAllBtn) {
+                    const allSelectable = Array.from(btnMap.values());
+                    const allActive = allSelectable.length > 0 && allSelectable.every(b => b.classList.contains('active'));
+                    if (allActive) {
+                        selectAllBtn.innerHTML = '<i class="ri-close-line"></i> Deselect All';
+                        selectAllBtn.style.color = 'var(--primary-red)';
+                    } else {
+                        selectAllBtn.innerHTML = '<i class="ri-check-double-line"></i> Select All';
+                        selectAllBtn.style.color = 'var(--accent)';
+                    }
+                }
+
+                if (typeof updateAvailableQuestionsCount === 'function') {
+                    updateAvailableQuestionsCount();
+                }
+            }
+            return true;
+        }
+        window.restoreSavedSolveChoices = restoreSavedSolveChoices;
+
+        async function openStartModal(modName, isMistakes, autoExpandGroupKey, skipInProgressPrompt = false) {
             if (window.LOCKED_MODULES && window.LOCKED_MODULES[modName]) {
                 if (window.showToast) window.showToast(`${modName} module is currently locked 🔒`, 'error');
                 return;
             }
             if (!checkModuleAccess(modName)) {
                 openPremiumLockModal(modName, getModuleAccessReason(modName));
+                return;
+            }
+            if (!skipInProgressPrompt) {
+                confirmBeforeStartingExam(modName, () => openStartModal(modName, isMistakes, autoExpandGroupKey, true));
                 return;
             }
             if ((!DB[modName] || Object.keys(DB[modName]).length === 0) && window.fetchSingleModuleFromDB) {
@@ -12347,7 +13543,16 @@
             Session.mode = isMistakes ? 'mistakes' : 'normal';
             Session.selectedSubtopics = [];
             document.getElementById('custom-count').value = '';
-            document.querySelectorAll('#count-chips .chip').forEach((c, idx) => c.classList.toggle('active', idx === 0));
+            const countChipsEl = document.getElementById('count-chips');
+            if (countChipsEl) {
+                countChipsEl.innerHTML = `
+                    <div class="chip active" onclick="setOption('count', 5, this)">5</div>
+                    <div class="chip" onclick="setOption('count', 10, this)">10</div>
+                    <div class="chip" onclick="setOption('count', 20, this)">20</div>
+                    <div class="chip" onclick="setOption('count', 50, this)">50</div>
+                    <div class="chip" onclick="setOption('count', 250, this)">250</div>
+                `;
+            }
             Session.settings.count = 5;
 
             document.getElementById('modal-title').textContent = isMistakes ? `Review ${modName}` : `Solve ${modName}`;
@@ -12390,6 +13595,7 @@
                         const checkbox = document.createElement('input');
                         checkbox.type = 'checkbox';
                         checkbox.className = 'group-checkbox';
+                        checkbox.dataset.subjectKey = key;
                         checkbox.title = poolCount > 0 ? `Select all in ${displayKey}` : `${displayKey} is completed`;
                         checkbox.style.cssText = 'width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; margin-right: 8px; flex-shrink: 0;';
                         if (poolCount === 0) {
@@ -12488,6 +13694,7 @@
                         const checkbox = document.createElement('input');
                         checkbox.type = 'checkbox';
                         checkbox.className = 'group-checkbox';
+                        checkbox.dataset.subjectKey = key;
                         checkbox.title = groupPoolCount > 0 ? `Select all in ${displayKey}` : `${displayKey} is completed`;
                         checkbox.style.cssText = 'width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; margin-right: 8px; flex-shrink: 0;';
                         if (groupPoolCount === 0) {
@@ -12591,6 +13798,7 @@
 
                         groupDiv.appendChild(header);
                         groupDiv.appendChild(childrenContainer);
+                        groupDiv._syncCheckbox = syncCheckbox;
                         subGrid.appendChild(groupDiv);
                         syncCheckbox();
                     }
@@ -12630,6 +13838,7 @@
             }
             if (typeof updateAvailableQuestionsCount === 'function')
                 updateAvailableQuestionsCount();
+            restoreSavedSolveChoices(modName, { isFavorites: false });
         }
         window.filterSubjects = function () {
             const input = document.getElementById('subject-search').value.toLowerCase();
@@ -12740,7 +13949,7 @@
             }
         }
 
-        function launchQuiz() {
+        function launchQuiz(skipCapCheck = false) {
             let pool = [];
 
             if (!Array.isArray(DB[Session.module])) {
@@ -12777,6 +13986,18 @@
             if (pool.length === 0) return alert("No questions available! Reset module to start over.");
             closeModal();
 
+            if (!skipCapCheck && getInProgressExamsForModule(Session.module).length >= 2) {
+                openChooseDeleteExamModal(Session.module, () => launchQuiz(true));
+                return;
+            }
+
+            const saveChoicesToggle = document.getElementById('save-choices-toggle');
+            if (saveChoicesToggle && saveChoicesToggle.checked) {
+                saveCurrentSolveChoices(Session.module);
+            } else {
+                deleteSavedSolveChoices(Session.module);
+            }
+
             let count = Session.settings.count;
             if (count !== 'max') {
                 count = parseInt(document.getElementById('custom-count').value) || count;
@@ -12789,11 +14010,16 @@
             let customTimeStr = document.getElementById('custom-time').value;
             Session.settings.time = Session.quizMode === 'exam' ? (count * 60 + Math.ceil(count / 5) * 60) : (customTimeStr !== '' ? parseInt(customTimeStr) : Session.settings.time);
 
+            Session.examId = Date.now();
+            Session.resumingId = Session.examId;
+            Session.isSinglePreview = false;
             Session.queue = pool.sort(() => 0.5 - Math.random()).slice(0, count);
             Session.answers = new Array(Session.queue.length).fill(null);
             Session.questionTimes = new Array(Session.queue.length).fill(Session.settings.time);
             Session.examTimeLeft = Session.settings.time;
             Session.index = 0; Session.score = 0; Session.reviewing = false;
+            Session.flags = []; Session.eliminated = {};
+            Session._resumeElapsedSeconds = 0;
 
             if (Session.mode === 'mistakes') document.body.setAttribute('data-mode', 'mistakes');
             else if (Session.mode === 'favorites') document.body.setAttribute('data-mode', 'favorites');
@@ -12804,16 +14030,17 @@
             const quizView = document.getElementById('view-quiz');
             quizView.style.display = 'flex'; quizView.classList.add('active');
 
+            Session.drawings = {};
+            Session.highlights = {};
+            clearQuizCanvas();
             startSession();
             if (Session.quizMode === 'exam' && Session.settings.time > 0) {
                 startExamTimer();
             }
             loadQuestion();
+            saveInProgressExamLocal();
 
             Session.queue.slice(0, 2).forEach(q => { if (q.img) { const img = new Image(); img.src = q.img; } });
-            Session.drawings = {};
-            Session.highlights = {};
-            clearQuizCanvas();
         }
         window.showToast = function (message, type = 'success') {
             let container = document.getElementById('toast-container');
@@ -12983,8 +14210,8 @@
             const isMulti = Array.isArray(q.a);
             let multiBadge = isMulti ? ' <span style="background:#0f172a; color:#ffffff; border:1.5px solid #38bdf8; padding:3px 10px; border-radius:8px; font-size:0.75rem; font-weight:800; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(0,0,0,0.35); vertical-align:middle; margin-left:6px;"><i class="ri-checkbox-multiple-line" style="color:#38bdf8; font-size:0.85rem;"></i> <span style="color:#ffffff;">Select all correct answers</span></span>' : '';
             document.getElementById('q-tag').innerHTML = `${typePrefix}${modDisplayName} • ${displayCategory} • ${Session.index + 1}/${Session.queue.length}${multiBadge}`;
-            if (Session.highlights && Session.highlights[q.q]) {
-                document.getElementById('q-text').innerHTML = Session.highlights[q.q];
+            if (Session.highlights && (Session.highlights[Session.index] || Session.highlights[q.q])) {
+                document.getElementById('q-text').innerHTML = Session.highlights[Session.index] || Session.highlights[q.q];
             } else {
                 document.getElementById('q-text').textContent = q.q;
             }
@@ -13046,10 +14273,27 @@
                 eliminateBtn.innerHTML = '<i class="ri-close-line"></i>';
                 eliminateBtn.title = 'استبعاد الإجابة';
 
+                const elimArr = (Session.eliminated && Array.isArray(Session.eliminated[Session.index])) ? Session.eliminated[Session.index] : [];
+                if (elimArr.includes(i)) {
+                    btn.classList.add('opt-eliminated');
+                    eliminateBtn.classList.add('active-x');
+                }
+
                 eliminateBtn.onclick = (e) => {
                     e.stopPropagation();
                     btn.classList.toggle('opt-eliminated');
                     eliminateBtn.classList.toggle('active-x');
+                    if (!Session.eliminated) Session.eliminated = {};
+                    const curElim = Array.isArray(Session.eliminated[Session.index]) ? [...Session.eliminated[Session.index]] : [];
+                    const pos = curElim.indexOf(i);
+                    if (btn.classList.contains('opt-eliminated')) {
+                        if (pos === -1) curElim.push(i);
+                    } else if (pos !== -1) {
+                        curElim.splice(pos, 1);
+                    }
+                    if (curElim.length > 0) Session.eliminated[Session.index] = curElim;
+                    else delete Session.eliminated[Session.index];
+                    saveInProgressExamLocal();
                 };
 
                 if (isMulti) {
@@ -13166,6 +14410,13 @@
                 noteBtn.classList.toggle('active', hasNote);
                 const noteIcon = noteBtn.querySelector('i');
                 if (noteIcon) noteIcon.className = hasNote ? 'ri-file-text-fill' : 'ri-file-text-line';
+            }
+            const flagBtn = document.getElementById('btn-flag');
+            const isFlagged = Array.isArray(Session.flags) && Session.flags.includes(Session.index);
+            if (flagBtn) {
+                flagBtn.classList.toggle('active', isFlagged);
+                const flagIcon = flagBtn.querySelector('i');
+                if (flagIcon) flagIcon.className = isFlagged ? 'ri-flag-fill' : 'ri-flag-line';
             }
 
             if (Session.quizMode === 'tutor' && Session.settings.time > 0 && !Session.reviewing && !window.pharmaExamTimer && Session.module !== 'pharma & community' && Session.module !== 'Pharmacology Practical') startQuestionTimer();
@@ -13314,6 +14565,7 @@
             if (window.showToast) {
                 window.showToast("⏰ انتهى وقت السؤال!", "error");
             }
+            saveInProgressExamLocal();
 
             if (!Session.answers.includes(null)) {
                 setTimeout(() => { finishQuiz(); }, 1500);
@@ -13354,6 +14606,7 @@
                         }
                     }
                 });
+                saveInProgressExamLocal();
                 return;
             }
 
@@ -13401,6 +14654,7 @@
 
             recordVote(q.q, idx, q.o.length);
             showVotePercentages(q.q, q.o.length, Session.index);
+            saveInProgressExamLocal();
 
             if (!Session.answers.includes(null) && !Session.reviewing) {
                 setTimeout(() => { finishQuiz(); }, 800);
@@ -13429,6 +14683,7 @@
 
             if (Session.quizMode === 'exam') {
                 Session.answers[Session.index] = [...window._tempMultiSelections].sort((a, b) => a - b);
+                saveInProgressExamLocal();
             }
         }
         window.toggleMultiOption = toggleMultiOption;
@@ -13529,6 +14784,7 @@
                 aiBtn.style.display = 'inline-flex';
             }
             renderQuestionExplanation(q, true);
+            saveInProgressExamLocal();
 
             if (!Session.answers.includes(null) && !Session.reviewing) {
                 setTimeout(() => { finishQuiz(); }, 1000);
@@ -13831,6 +15087,7 @@
             }
             if (Session.index > 0) {
                 Session.index--;
+                saveInProgressExamLocal();
                 loadQuestion();
             }
         } function nextQuestion() {
@@ -13840,11 +15097,13 @@
             }
             if (Session.index < Session.queue.length - 1) {
                 Session.index++;
+                saveInProgressExamLocal();
                 loadQuestion();
             } else {
                 const firstUnanswered = Session.answers.indexOf(null);
                 if (firstUnanswered !== -1) {
                     Session.index = firstUnanswered;
+                    saveInProgressExamLocal();
                     loadQuestion();
                 }
             }
@@ -14025,11 +15284,13 @@
                     localStorage.setItem('medStormExamsHistory', JSON.stringify(AppState.examsHistory));
                     batchData.examsHistory = AppState.examsHistory;
 
-                    if (Session.resumingId) {
-                        AppState.pendingExams = AppState.pendingExams.filter(e => e.id !== Session.resumingId);
-                        localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams));
-                        batchData.pendingExams = AppState.pendingExams;
+                    const activeIdToClear = Session.examId || Session.resumingId;
+                    if (activeIdToClear) {
+                        clearInProgressExam(activeIdToClear, { scheduleSync: false });
                         delete Session.resumingId;
+                        Session.examId = null;
+                    } else {
+                        try { localStorage.removeItem('medStorm_activeExamId'); } catch (e) { }
                     }
                 }
                 if (window.saveBatchUserData) window.saveBatchUserData(batchData);
@@ -14134,44 +15395,13 @@
         }
 
         function saveSessionProgress() {
-            if (Session.queue && Session.queue.length > 0 && !Session.reviewing && document.getElementById('view-quiz').classList.contains('active')) {
-                const unanswered = Session.answers.filter(a => a === null).length;
-                if (unanswered > 0) {
-                    const pending = {
-                        id: Session.resumingId || Date.now(),
-                        module: Session.module,
-                        mode: Session.mode,
-                        quizMode: Session.quizMode,
-                        quizType: Session.mode || (Session.module === 'Favorites' ? 'favorites' : 'normal'),
-                        examType: (Session.mode === 'favorites' || Session.module === 'Favorites') ? 'favorites' : (Session.mode === 'mistakes' ? 'mistakes' : 'standard'),
-                        queue: compactQueue(Session.queue),
-                        answers: Session.answers,
-                        index: Session.index,
-                        score: Session.score,
-                        settings: Session.settings,
-                        selectedSubtopics: Session.selectedSubtopics,
-                        timestamp: new Date().getTime(),
-                        date: new Date().toLocaleDateString(),
-                        unanswered: unanswered,
-                        examTimeLeft: Session.examTimeLeft,
-                        questionTimes: Session.questionTimes,
-                        drawings: compactDrawings(Session.drawings),
-                        highlights: Session.highlights
-                    };
-                    if (Session.resumingId) {
-                        const idx = AppState.pendingExams.findIndex(e => String(e.id) === String(Session.resumingId));
-                        if (idx !== -1) AppState.pendingExams[idx] = pending;
-                        else AppState.pendingExams.unshift(pending);
-                    } else {
-                        AppState.pendingExams.unshift(pending);
-                    }
-                    localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams));
-                    if (window.saveUserData) window.saveUserData('pendingExams', AppState.pendingExams);
-                }
-            }
+            saveInProgressExamLocal(true);
         }
         window.onbeforeunload = function () {
-            saveSessionProgress();
+            saveInProgressExamLocal(true);
+            if (window.hasInProgressSyncPending && window.hasInProgressSyncPending()) {
+                localStorage.setItem('medStorm_unsaved_changes', 'true');
+            }
             if (window.flushSync) window.flushSync();
             if (window.flushVotes) window.flushVotes();
             if (window.flushWeeklyMistakes) window.flushWeeklyMistakes();
@@ -14183,7 +15413,11 @@
             if (typeof showOpenBookPdfTrigger === 'function') showOpenBookPdfTrigger(false);
             if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
             if (window.pharmaExamTimer) { clearInterval(window.pharmaExamTimer); window.pharmaExamTimer = null; }
-            saveSessionProgress();
+            saveInProgressExamLocal(true);
+            try { localStorage.removeItem('medStorm_activeExamId'); } catch (e) { }
+            if (window.hasInProgressSyncPending && window.hasInProgressSyncPending()) {
+                localStorage.setItem('medStorm_unsaved_changes', 'true');
+            }
             if (window.flushSync) window.flushSync();
             clearInterval(Session.timer);
             clearInterval(globalStopwatch);
@@ -14206,12 +15440,16 @@
                     }
                 }
                 if (getQuestionFavorite(q)) box.classList.add('favorited'); if (getQuestionNote(q)) box.classList.add('noted');
-                box.innerHTML = `<span class="q-num">${i + 1}.</span><span class="q-preview">${q.q}</span>`;
+                const isFlagged = Array.isArray(Session.flags) && Session.flags.includes(i);
+                if (isFlagged) box.classList.add('flagged');
+                box.innerHTML = `<span class="q-num">${i + 1}.</span><span class="q-preview">${q.q}</span>${isFlagged ? '<i class="ri-flag-fill" style="color:#F59E0B; margin-left:auto; flex-shrink:0;" title="Flagged"></i>' : ''}`;
                 box.onclick = () => {
+                    saveCurrentDrawing();
                     if (Session.quizMode === 'tutor') {
                         clearInterval(Session.timer);
                     }
                     Session.index = i;
+                    saveInProgressExamLocal();
                     loadQuestion();
                     toggleMap();
                 }; grid.appendChild(box);
@@ -14397,7 +15635,11 @@
         }
         window.getCompleteFavoriteQuestions = getCompleteFavoriteQuestions;
 
-        async function openFavoritesStartModal() {
+        async function openFavoritesStartModal(skipInProgressPrompt = false) {
+            if (!skipInProgressPrompt) {
+                confirmBeforeStartingExam('Favorites', () => openFavoritesStartModal(true));
+                return;
+            }
             const favQuestions = await getCompleteFavoriteQuestions();
             if (!favQuestions || favQuestions.length === 0) {
                 if (window.showToast) window.showToast("No favorited questions yet! ⭐ Star questions to add them to favorites.", "info");
@@ -14460,11 +15702,16 @@
             if (tutorBtn) setQuizMode('tutor', tutorBtn);
 
             updateAvailableQuestionsCount();
+            restoreSavedSolveChoices('Favorites', { isFavorites: true });
             document.getElementById('start-modal').classList.add('active');
         }
         window.openFavoritesStartModal = openFavoritesStartModal;
 
-        async function startAllFavoritesDirect(quizMode = 'tutor') {
+        async function startAllFavoritesDirect(quizMode = 'tutor', skipInProgressPrompt = false) {
+            if (!skipInProgressPrompt) {
+                confirmBeforeStartingExam('Favorites', () => startAllFavoritesDirect(quizMode, true));
+                return;
+            }
             const favs = await getCompleteFavoriteQuestions();
             if (!favs || favs.length === 0) {
                 if (window.showToast) window.showToast("No favorited questions yet! ⭐", "info");
@@ -14472,6 +15719,9 @@
                 return;
             }
 
+            Session.examId = Date.now();
+            Session.resumingId = Session.examId;
+            Session.isSinglePreview = false;
             Session.module = 'Favorites';
             Session.mode = 'favorites';
             Session.quizMode = quizMode;
@@ -14483,6 +15733,9 @@
             Session.examTimeLeft = Session.settings.time;
             Session.index = 0;
             Session.score = 0;
+            Session.flags = [];
+            Session.eliminated = {};
+            Session._resumeElapsedSeconds = 0;
             Session.reviewing = false;
             Session.drawings = {};
             Session.highlights = {};
@@ -14494,12 +15747,13 @@
             quizView.style.display = 'flex';
             quizView.classList.add('active');
 
+            clearQuizCanvas();
             startSession();
             if (quizMode === 'exam' && Session.settings.time > 0) {
                 startExamTimer();
             }
             loadQuestion();
-            clearQuizCanvas();
+            saveInProgressExamLocal();
         }
         window.startAllFavoritesDirect = startAllFavoritesDirect;
 
@@ -14561,7 +15815,7 @@
         }
 
         function toggleNoteExpand(cardId) { const content = document.getElementById(cardId + '-content'); const icon = document.getElementById(cardId + '-icon'); if (content.style.display === 'none') { content.style.display = 'block'; icon.style.transform = 'rotate(180deg)'; } else { content.style.display = 'none'; icon.style.transform = 'rotate(0deg)'; } }
-        function solveSingle(q, mod) { Session.queue = [{ ...q, _module: mod }]; Session.module = mod; Session.index = 0; Session.score = 0; Session.answers = [null]; Session.mode = 'favorites'; Session.quizMode = 'tutor'; Session.reviewing = false; Session.settings.time = 0; document.querySelectorAll('.view-section').forEach(el => { el.classList.remove('active'); el.style.display = 'none'; }); document.body.classList.add('focus-mode'); document.body.setAttribute('data-mode', 'favorites'); const quizView = document.getElementById('view-quiz'); quizView.style.display = 'flex'; quizView.classList.add('active'); startSession(); loadQuestion(); }
+        function solveSingle(q, mod) { Session.examId = null; Session.resumingId = null; Session.isSinglePreview = true; Session.queue = [{ ...q, _module: mod }]; Session.module = mod; Session.index = 0; Session.score = 0; Session.answers = [null]; Session.flags = []; Session.eliminated = {}; Session._resumeElapsedSeconds = 0; Session.mode = 'favorites'; Session.quizMode = 'tutor'; Session.reviewing = false; Session.settings.time = 0; Session.drawings = {}; Session.highlights = {}; document.querySelectorAll('.view-section').forEach(el => { el.classList.remove('active'); el.style.display = 'none'; }); document.body.classList.add('focus-mode'); document.body.setAttribute('data-mode', 'favorites'); const quizView = document.getElementById('view-quiz'); quizView.style.display = 'flex'; quizView.classList.add('active'); clearQuizCanvas(); startSession(); loadQuestion(); }
         function removeFavorite(qRef, e) {
             if (e) e.stopPropagation();
             const qKey = (typeof qRef === 'object' && qRef) ? (qRef.id || qRef.q) : qRef;
@@ -15154,10 +16408,27 @@
             completedList.innerHTML = '';
             pendingList.innerHTML = '';
 
-            if (AppState.pendingExams && AppState.pendingExams.length > 0) {
+            const inProgressList = window.readLocalInProgressStore
+                ? (window.readLocalInProgressStore().items || [])
+                : (AppState.inProgressExams || []);
+
+            if (inProgressList.length > 0) {
                 if (pendingContainer) pendingContainer.style.display = 'block';
-                AppState.pendingExams.forEach(exam => {
-                    const pTypeInfo = getExamTypeDetails(exam);
+                inProgressList.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(exam => {
+                    const normalizedExam = {
+                        ...exam,
+                        module: exam.m,
+                        quizType: exam.md,
+                        examType: exam.md === 'favorites' ? 'favorites' : (exam.md === 'mistakes' ? 'mistakes' : 'standard')
+                    };
+                    const pTypeInfo = getExamTypeDetails(normalizedExam);
+                    const totalQ = Array.isArray(exam.q) ? exam.q.length : 0;
+                    const answeredQ = Array.isArray(exam.a) ? exam.a.filter(x => x !== '' && x !== null && x !== undefined).length : 0;
+                    const unansweredQ = Math.max(0, totalQ - answeredQ);
+                    const curQ = Math.min((exam.i || 0) + 1, Math.max(1, totalQ));
+                    const modeLabel = exam.qm === 'exam' ? 'Exam' : 'Practice';
+                    const modeColor = exam.qm === 'exam' ? 'var(--primary-blue)' : 'var(--accent)';
+                    const dateStr = exam.ts ? new Date(exam.ts).toLocaleDateString() : (exam.date || '');
                     const card = document.createElement('div');
                     card.className = `module-card history-card history-card-${pTypeInfo.key}`;
                     card.style.background = pTypeInfo.cardBg;
@@ -15168,18 +16439,19 @@
                         <div class="card-content">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; flex-wrap:wrap; gap:8px;">
                                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                                    <span style="background:${pTypeInfo.pendingBadgeBg}; color:${pTypeInfo.pendingBadgeColor}; border:1px solid ${pTypeInfo.pendingBadgeBorder}; padding:4px 10px; border-radius:12px; font-size:0.78rem; font-weight:700;">Pending</span>
+                                    <span style="background:${pTypeInfo.pendingBadgeBg}; color:${pTypeInfo.pendingBadgeColor}; border:1px solid ${pTypeInfo.pendingBadgeBorder}; padding:4px 10px; border-radius:12px; font-size:0.78rem; font-weight:700;">In progress</span>
                                     <span style="background:${pTypeInfo.bg}; color:${pTypeInfo.color}; border:1px solid ${pTypeInfo.border}; padding:4px 10px; border-radius:12px; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
                                         <i class="${pTypeInfo.icon}"></i> ${pTypeInfo.label}
                                     </span>
+                                    <span style="background:${modeColor}22; color:${modeColor}; padding:4px 10px; border-radius:12px; font-size:0.78rem; font-weight:700; border:1px solid ${modeColor}44;">${modeLabel}</span>
                                 </div>
-                                <span style="color:var(--text-gray); font-size:0.85rem;">${exam.date}</span>
+                                <span style="color:var(--text-gray); font-size:0.85rem;">${dateStr}</span>
                             </div>
-                            <h3 style="font-size:1.1rem; margin-bottom:0.5rem;">${exam.module}</h3>
-                            <p style="color:var(--text-gray); font-size:0.9rem; margin-bottom:1.5rem;">${exam.unanswered} questions remaining</p>
+                            <h3 style="font-size:1.1rem; margin-bottom:0.4rem;">${exam.m}</h3>
+                            <p style="color:var(--text-gray); font-size:0.9rem; margin-bottom:1.5rem;">Question ${curQ} of ${totalQ} • ${unansweredQ} remaining</p>
                             <div style="display:flex; gap:0.5rem;">
-                                <button class="quiz-btn btn-primary" style="flex:2; background:${pTypeInfo.btnBg} !important; color:white !important; box-shadow:${pTypeInfo.btnGlow} !important;" onclick="resumeExam('${exam.id}')">Resume <i class="ri-play-fill"></i></button>
-                                <button class="icon-btn" style="flex:0.5;" onclick="deletePendingExam('${exam.id}')" title="Delete unfinished exam"><i class="ri-delete-bin-line"></i></button>
+                                <button class="quiz-btn btn-primary" style="flex:2; background:${pTypeInfo.btnBg} !important; color:white !important; box-shadow:${pTypeInfo.btnGlow} !important;" onclick="resumeExam('${exam.id}')">Continue <i class="ri-play-fill"></i></button>
+                                <button class="icon-btn" style="flex:0.5;" onclick="deletePendingExam('${exam.id}')" title="Delete in-progress exam"><i class="ri-delete-bin-line"></i></button>
                             </div>
                         </div>
                     `;
@@ -15265,13 +16537,17 @@
             }
         }
 
-        async function retakeExam(id) {
+        async function retakeExam(id, skipInProgressPrompt = false) {
             const result = AppState.examsHistory.find(r => String(r.id) === String(id));
             if (!result) return;
             if (window.checkModuleAccess && !window.checkModuleAccess(result.module)) {
                 if (window.openPremiumLockModal && window.getModuleAccessReason) {
                     window.openPremiumLockModal(result.module, window.getModuleAccessReason(result.module));
                 }
+                return;
+            }
+            if (!skipInProgressPrompt) {
+                confirmBeforeStartingExam(result.module, () => retakeExam(id, true));
                 return;
             }
 
@@ -15329,11 +16605,17 @@
                 : (result.total || (result.settings && result.settings.count) || pool.length);
             if (count === 'max' || count > pool.length) count = pool.length;
 
+            Session.examId = Date.now();
+            Session.resumingId = Session.examId;
+            Session.isSinglePreview = false;
             Session.settings.count = count;
             Session.queue = pool.sort(() => 0.5 - Math.random()).slice(0, count);
             Session.answers = new Array(Session.queue.length).fill(null);
             Session.index = 0;
             Session.score = 0;
+            Session.flags = [];
+            Session.eliminated = {};
+            Session._resumeElapsedSeconds = 0;
             Session.reviewing = false;
             Session.examTimeLeft = Session.settings.time > 0 ? Session.settings.time : (Session.quizMode === 'exam' ? (count * 60 + Math.ceil(count / 5) * 60) : 0);
             Session.questionTimes = new Array(Session.queue.length).fill(Session.settings.time || 0);
@@ -15347,16 +16629,17 @@
             const quizView = document.getElementById('view-quiz');
             quizView.style.display = 'flex'; quizView.classList.add('active');
 
+            Session.drawings = {};
+            Session.highlights = {};
+            clearQuizCanvas();
             startSession(); loadQuestion();
+            saveInProgressExamLocal();
             Session.queue.forEach(q => { if (q.img) { const img = new Image(); img.src = q.img; } });
             if (Session.quizMode === 'exam' && Session.settings.time > 0) {
                 startExamTimer();
             } else if (Session.quizMode === 'tutor' && Session.settings.time > 0) {
                 startQuestionTimer();
             }
-            Session.drawings = {};
-            Session.highlights = {};
-            clearQuizCanvas();
         }
 
         async function reviewExamFromHistory(id) {
@@ -15398,86 +16681,254 @@
             loadQuestion();
         }
 
-        async function resumeExam(id) {
-            const exam = AppState.pendingExams.find(e => String(e.id) === String(id));
-            if (!exam) {
-                if (window.showToast) window.showToast("Exam not found or already completed!", "error");
-                return;
-            }
-            if (window.checkModuleAccess && !window.checkModuleAccess(exam.module)) {
-                if (window.openPremiumLockModal && window.getModuleAccessReason) {
-                    window.openPremiumLockModal(exam.module, window.getModuleAccessReason(exam.module));
+        async function ensureModuleLoadedForResume(modName) {
+            if (!modName || modName === 'Favorites') return true;
+            if (modName === 'pharma & community' || modName === 'Pharmacology Practical') {
+                if (DB[modName] && Array.isArray(DB[modName]) && DB[modName].length > 0) return true;
+                if (window.pharmacologyPracticalQuestions && window.pharmacologyPracticalQuestions.length > 0) {
+                    DB['pharma & community'] = window.pharmacologyPracticalQuestions;
+                    DB['Pharmacology Practical'] = window.pharmacologyPracticalQuestions;
+                    return true;
                 }
-                return;
+                await new Promise((resolve) => {
+                    const s = document.createElement('script');
+                    s.src = 'practical_pharmacology.js';
+                    s.onload = () => resolve(true);
+                    s.onerror = () => resolve(false);
+                    document.head.appendChild(s);
+                });
+                if (window.pharmacologyPracticalQuestions && window.pharmacologyPracticalQuestions.length > 0) {
+                    DB['pharma & community'] = window.pharmacologyPracticalQuestions;
+                    DB['Pharmacology Practical'] = window.pharmacologyPracticalQuestions;
+                    return true;
+                }
+                return false;
+            }
+            if (DB[modName] && ((Array.isArray(DB[modName]) && DB[modName].length > 0) || (!Array.isArray(DB[modName]) && Object.keys(DB[modName]).length > 0))) {
+                return true;
+            }
+            if (typeof getIDBCache === 'function') {
+                try {
+                    const cached = await getIDBCache(modName);
+                    if (cached && cached.data && Object.keys(cached.data).length > 0) {
+                        DB[modName] = cached.data;
+                        return true;
+                    }
+                } catch (e) { }
+            }
+            if (window.fetchSingleModuleFromDB) {
+                try {
+                    await window.fetchSingleModuleFromDB(modName);
+                } catch (e) {
+                    console.warn(`Module fetch failed during resume for ${modName}:`, e);
+                }
+            }
+            return !!(DB[modName] && ((Array.isArray(DB[modName]) && DB[modName].length > 0) || (!Array.isArray(DB[modName]) && Object.keys(DB[modName]).length > 0)));
+        }
+
+        async function hydrateInProgressExam(exam) {
+            if (!exam || !Array.isArray(exam.q) || exam.q.length === 0) return null;
+            const defaultMod = exam.m;
+            const neededMods = new Set();
+            if (defaultMod && defaultMod !== 'Favorites') neededMods.add(defaultMod);
+            exam.q.forEach(ref => {
+                if (typeof ref === 'string' && ref.includes('::')) {
+                    const modPart = ref.split('::')[0];
+                    if (modPart && modPart !== 'Favorites') neededMods.add(modPart);
+                }
+            });
+
+            for (const modName of neededMods) {
+                const ok = await ensureModuleLoadedForResume(modName);
+                if (!ok) {
+                    return { error: 'load_failed', modName };
+                }
             }
 
-            let queue = null;
-            if (Array.isArray(exam.queue) && exam.queue.length > 0) {
-                if (isCompactQueue(exam.queue)) {
-                    queue = await hydrateCompactQueue(exam.queue, exam.module);
-                    if (!queue) {
-                        // Hydration failed (offline or network error).
-                        // Abort cleanly WITHOUT removing or losing the pending exam!
-                        return;
+            const byModId = new Map();
+            const byId = new Map();
+            const byHash = new Map();
+            const byText = new Map();
+
+            neededMods.forEach(modName => {
+                if (!DB[modName] || typeof extractAllQuestions !== 'function') return;
+                const all = extractAllQuestions(DB[modName]);
+                all.forEach(q => {
+                    if (!q || !q.q || !Array.isArray(q.o) || q.o.length === 0) return;
+                    if (q.id) {
+                        byModId.set(`${modName}::${q.id}`, { q, modName });
+                        if (!byId.has(q.id)) byId.set(q.id, { q, modName });
                     }
-                } else {
-                    // Old format: has full question objects with options, zero module loading needed!
-                    queue = JSON.parse(JSON.stringify(exam.queue));
+                    const h = window.hashQuestionShort ? window.hashQuestionShort(q.q) : hashQuestion(q.q);
+                    byModId.set(`${modName}::${h}`, { q, modName });
+                    if (!byHash.has(h)) byHash.set(h, { q, modName });
+                    if (!byText.has(q.q)) byText.set(q.q, { q, modName });
+                });
+            });
+
+            const validQueue = [];
+            const oldToNew = new Map();
+            const rawLegacy = Array.isArray(exam._legacyFallback) ? exam._legacyFallback : [];
+
+            exam.q.forEach((ref, oldIdx) => {
+                let targetMod = defaultMod;
+                let targetId = String(ref || '');
+                if (targetId.includes('::')) {
+                    const sepIdx = targetId.indexOf('::');
+                    targetMod = targetId.slice(0, sepIdx);
+                    targetId = targetId.slice(sepIdx + 2);
                 }
+                let matched = byModId.get(`${targetMod}::${targetId}`) || byId.get(targetId) || byHash.get(targetId);
+                if (!matched && rawLegacy[oldIdx] && rawLegacy[oldIdx].q) {
+                    matched = byText.get(rawLegacy[oldIdx].q);
+                }
+                if (matched && matched.q && matched.q.q && Array.isArray(matched.q.o) && matched.q.o.length > 0) {
+                    const cloned = JSON.parse(JSON.stringify(matched.q));
+                    cloned._module = matched.modName;
+                    if (targetId && !cloned.id && !targetId.startsWith('v_')) cloned.id = targetId;
+                    oldToNew.set(oldIdx, validQueue.length);
+                    validQueue.push(cloned);
+                }
+            });
+
+            if (validQueue.length === 0) {
+                return { error: 'no_valid_questions' };
+            }
+
+            const decodedRaw = window.decodeCompactAnswers
+                ? window.decodeCompactAnswers(exam.a, exam.q.map((_, oldIdx) => {
+                    const newIdx = oldToNew.get(oldIdx);
+                    return newIdx !== undefined ? validQueue[newIdx] : { o: new Array(26) };
+                }))
+                : new Array(exam.q.length).fill(null);
+
+            const alignedAnswers = new Array(validQueue.length).fill(null);
+            const defaultTime = (exam.st && typeof exam.st.t === 'number') ? exam.st.t : 0;
+            const alignedTimes = new Array(validQueue.length).fill(defaultTime);
+            const alignedFlags = [];
+            const alignedDrawings = {};
+            const alignedHighlights = {};
+            const alignedEliminated = {};
+
+            for (const [oldIdx, newIdx] of oldToNew.entries()) {
+                alignedAnswers[newIdx] = decodedRaw[oldIdx] !== undefined ? decodedRaw[oldIdx] : null;
+                if (Array.isArray(exam.qt) && typeof exam.qt[oldIdx] === 'number') {
+                    alignedTimes[newIdx] = Math.max(0, Math.floor(exam.qt[oldIdx]));
+                }
+                if (Array.isArray(exam.f) && exam.f.includes(oldIdx)) {
+                    alignedFlags.push(newIdx);
+                }
+                if (exam.drawings && exam.drawings[oldIdx]) {
+                    alignedDrawings[newIdx] = exam.drawings[oldIdx];
+                }
+                if (exam.highlights && exam.highlights[oldIdx]) {
+                    alignedHighlights[newIdx] = exam.highlights[oldIdx];
+                }
+                if (exam.eliminated && Array.isArray(exam.eliminated[oldIdx])) {
+                    const maxOpt = validQueue[newIdx].o.length;
+                    const validElim = exam.eliminated[oldIdx].filter(oIdx => typeof oIdx === 'number' && oIdx >= 0 && oIdx < maxOpt);
+                    if (validElim.length > 0) alignedEliminated[newIdx] = validElim;
+                }
+            }
+
+            // Remap current index safely if the saved question was removed from bank
+            let newIndex = 0;
+            const savedIdx = typeof exam.i === 'number' ? exam.i : 0;
+            if (oldToNew.has(savedIdx)) {
+                newIndex = oldToNew.get(savedIdx);
             } else {
-                if ((!DB[exam.module] || Object.keys(DB[exam.module]).length === 0) && window.fetchSingleModuleFromDB) {
-                    if (window.showToast) window.showToast(`Loading ${exam.module}... ⏳`, 'info');
-                    try {
-                        await window.fetchSingleModuleFromDB(exam.module);
-                    } catch (e) {
-                        console.warn("Module fetch failed during resume:", e);
-                    }
+                for (let k = savedIdx + 1; k < exam.q.length; k++) {
+                    if (oldToNew.has(k)) { newIndex = oldToNew.get(k); break; }
                 }
-                if (DB[exam.module]) {
-                    if (Array.isArray(DB[exam.module])) {
-                        queue = [...DB[exam.module]];
-                    } else {
-                        (exam.selectedSubtopics || []).forEach(selection => {
-                            let subQs;
-                            if (selection.includes('___')) {
-                                const parts = selection.split('___');
-                                subQs = DB[exam.module] && DB[exam.module][parts[0]] && DB[exam.module][parts[0]][parts[1]];
-                            } else {
-                                subQs = DB[exam.module] && DB[exam.module][selection];
-                            }
-                            if (subQs && Array.isArray(subQs)) {
-                                if (!queue) queue = [];
-                                queue.push(...subQs);
-                            }
-                        });
-                        if ((!queue || queue.length === 0) && typeof extractAllQuestions === 'function') {
-                            queue = extractAllQuestions(DB[exam.module]);
-                        }
-                    }
+                if (!oldToNew.has(savedIdx) && newIndex === 0) {
+                    newIndex = Math.max(0, validQueue.length - 1);
                 }
             }
 
-            if (!queue || queue.length === 0) {
-                if (window.showToast) window.showToast(`Could not load questions for ${exam.module}. Check your internet connection.`, "error");
-                return;
+            // Recompute score accurately for tutor mode
+            let recomputedScore = 0;
+            if (exam.qm !== 'exam') {
+                validQueue.forEach((q, idx) => {
+                    const ans = alignedAnswers[idx];
+                    if (ans === null || ans === -1) return;
+                    const isCorrect = Array.isArray(q.a)
+                        ? (Array.isArray(ans) && ans.length === q.a.length && [...ans].sort((a, b) => a - b).every((v, k) => v === [...q.a].sort((a, b) => a - b)[k]))
+                        : (ans === q.a);
+                    if (isCorrect) recomputedScore++;
+                });
             }
 
-            Session.module = exam.module;
-            Session.mode = exam.quizType || exam.mode || (exam.module === 'Favorites' ? 'favorites' : 'normal');
-            Session.quizMode = exam.quizMode || 'exam';
-            Session.queue = queue;
-            Session.answers = Array.isArray(exam.answers) ? [...exam.answers] : new Array(queue.length).fill(null);
-            while (Session.answers.length < queue.length) Session.answers.push(null);
-            Session.index = Math.max(0, Math.min(exam.index || 0, queue.length - 1));
-            Session.score = exam.score || 0;
-            Session.settings = exam.settings || { count: queue.length, time: 0 };
-            Session.selectedSubtopics = exam.selectedSubtopics || [];
+            return {
+                queue: validQueue,
+                answers: alignedAnswers,
+                index: newIndex,
+                score: recomputedScore,
+                flags: alignedFlags,
+                questionTimes: alignedTimes,
+                drawings: alignedDrawings,
+                highlights: alignedHighlights,
+                eliminated: alignedEliminated
+            };
+        }
+
+        async function resumeExam(id, opts = {}) {
+            const store = window.readLocalInProgressStore ? window.readLocalInProgressStore() : { items: AppState.inProgressExams || [] };
+            let exam = (store.items || []).find(e => String(e.id) === String(id));
+            if (!exam && Array.isArray(AppState.inProgressExams)) {
+                exam = AppState.inProgressExams.find(e => String(e.id) === String(id));
+            }
+            if (!exam) {
+                if (!opts.isAutoRestore && window.showToast) window.showToast("Exam not found or already completed!", "error");
+                return false;
+            }
+            const modName = exam.m || exam.module;
+            if (window.checkModuleAccess && !window.checkModuleAccess(modName)) {
+                if (!opts.isAutoRestore && window.openPremiumLockModal && window.getModuleAccessReason) {
+                    window.openPremiumLockModal(modName, window.getModuleAccessReason(modName));
+                }
+                return false;
+            }
+
+            const hydrated = await hydrateInProgressExam(exam);
+            if (!hydrated || hydrated.error) {
+                if (hydrated && hydrated.error === 'no_valid_questions') {
+                    if (window.showToast) window.showToast("Saved exam questions are no longer available in the question bank.", "error");
+                } else {
+                    if (window.showToast) window.showToast(`Could not load questions for ${modName}. Check your internet connection.`, "error");
+                }
+                return false;
+            }
+
+            Session.examId = exam.id;
             Session.resumingId = exam.id;
+            Session.isSinglePreview = false;
+            Session.module = modName;
+            Session.mode = exam.md || (modName === 'Favorites' ? 'favorites' : 'normal');
+            Session.quizMode = exam.qm || 'exam';
+            Session.queue = hydrated.queue;
+            Session.answers = hydrated.answers;
+            Session.index = hydrated.index;
+            Session.score = hydrated.score;
+            Session.flags = hydrated.flags;
+            Session.settings = {
+                count: (exam.st && exam.st.c !== undefined) ? exam.st.c : hydrated.queue.length,
+                time: (exam.st && typeof exam.st.t === 'number') ? exam.st.t : 0
+            };
+            Session.selectedSubtopics = Array.isArray(exam.sb) ? [...exam.sb] : [];
             Session.reviewing = false;
-            Session.examTimeLeft = exam.examTimeLeft !== undefined ? exam.examTimeLeft : Session.settings.time;
-            Session.questionTimes = exam.questionTimes || new Array(queue.length).fill(Session.settings.time);
-            Session.drawings = exam.drawings || {};
-            Session.highlights = exam.highlights || {};
+            Session._resumeElapsedSeconds = typeof exam.et === 'number' ? exam.et : 0;
+            Session.examTimeLeft = (exam.tl !== null && exam.tl !== undefined) ? exam.tl : Session.settings.time;
+            Session.questionTimes = hydrated.questionTimes;
+            Session.drawings = hydrated.drawings || {};
+            Session.highlights = hydrated.highlights || {};
+            Session.eliminated = hydrated.eliminated || {};
+
+            if (modName === 'pharma & community' || modName === 'Pharmacology Practical') {
+                Session.pharmaDurationSec = 1200;
+                Session.examDurationSec = 1200;
+                const rem = (exam.tl !== null && exam.tl !== undefined) ? exam.tl : 1200;
+                Session.pharmaStartTime = Date.now() - ((1200 - rem) * 1000);
+            }
 
             if (Session.mode === 'mistakes') document.body.setAttribute('data-mode', 'mistakes');
             else if (Session.mode === 'favorites') document.body.setAttribute('data-mode', 'favorites');
@@ -15489,12 +16940,19 @@
             quizView.style.display = 'flex';
             quizView.classList.add('active');
 
+            if (typeof dismissUnfinishedBanner === 'function') dismissUnfinishedBanner();
             startSession();
-            if (Session.quizMode === 'exam' && Session.settings.time > 0) {
+            if (modName === 'pharma & community' || modName === 'Pharmacology Practical') {
+                if (typeof startPharmaExamTimer === 'function') startPharmaExamTimer();
+                if (typeof showOpenBookPdfTrigger === 'function') showOpenBookPdfTrigger(true);
+            } else if (Session.quizMode === 'exam' && Session.settings.time > 0) {
                 startExamTimer();
             }
             loadQuestion();
+            saveInProgressExamLocal(true);
+            return true;
         }
+        window.resumeExam = resumeExam;
 
         function deleteExamResult(id) {
             AppState.examsHistory = AppState.examsHistory.filter(e => String(e.id) !== String(id));
@@ -15504,9 +16962,29 @@
         }
 
         function deletePendingExam(id) {
-            AppState.pendingExams = AppState.pendingExams.filter(e => String(e.id) !== String(id));
-            localStorage.setItem('medStormPendingExams', JSON.stringify(AppState.pendingExams));
-            window.saveUserData('pendingExams', AppState.pendingExams);
+            const store = window.readLocalInProgressStore ? window.readLocalInProgressStore() : { items: AppState.inProgressExams || [] };
+            const exam = (store.items || []).find(e => String(e.id) === String(id));
+            const modal = document.getElementById('confirm-delete-inprogress-modal');
+            const msgEl = document.getElementById('confirm-delete-inprogress-msg');
+            const confirmBtn = document.getElementById('btn-confirm-delete-inprogress');
+            if (modal && confirmBtn) {
+                if (msgEl && exam) {
+                    const totalQ = Array.isArray(exam.q) ? exam.q.length : 0;
+                    msgEl.textContent = `Delete your unfinished ${exam.m} exam (at question ${(exam.i || 0) + 1} of ${totalQ})?`;
+                }
+                confirmBtn.onclick = () => {
+                    closeConfirmDeleteInProgressModal();
+                    clearInProgressExam(id, { scheduleSync: true });
+                    if (String(window._unfinishedBannerExamId) === String(id)) {
+                        dismissUnfinishedBanner();
+                    }
+                    renderExamHistory();
+                    if (window.showToast) window.showToast('In-progress exam deleted', 'success');
+                };
+                modal.classList.add('active');
+                return;
+            }
+            clearInProgressExam(id, { scheduleSync: true });
             renderExamHistory();
         }
 
@@ -17130,14 +18608,18 @@
         }
         window.startPharmaExamTimer = startPharmaExamTimer;
 
-        function startPharmaPracticalSession(forceRestart = false) {
+        function startPharmaPracticalSession(forceRestart = false, skipInProgressPrompt = false) {
+            if (!skipInProgressPrompt) {
+                confirmBeforeStartingExam('pharma & community', () => startPharmaPracticalSession(forceRestart, true));
+                return;
+            }
             const questions = window.pharmacologyPracticalQuestions;
             if (!questions || !Array.isArray(questions) || questions.length === 0) {
                 const s = document.createElement('script');
                 s.src = 'practical_pharmacology.js';
                 s.onload = () => {
                     if (window.pharmacologyPracticalQuestions && window.pharmacologyPracticalQuestions.length > 0) {
-                        startPharmaPracticalSession(forceRestart);
+                        startPharmaPracticalSession(forceRestart, true);
                     } else {
                         alert("Could not load Pharmacology questions data.");
                     }
@@ -17152,6 +18634,9 @@
                 DB['Pharmacology Practical'] = questions;
             }
 
+            Session.examId = Date.now();
+            Session.resumingId = Session.examId;
+            Session.isSinglePreview = false;
             Session.module = 'pharma & community';
             Session.mode = 'normal';
             Session.quizMode = 'tutor';
@@ -17166,6 +18651,9 @@
             Session.questionTimes = new Array(questions.length).fill(0);
             Session.index = 0;
             Session.score = 0;
+            Session.flags = [];
+            Session.eliminated = {};
+            Session._resumeElapsedSeconds = 0;
             Session.reviewing = false;
             Session.drawings = {};
             Session.highlights = {};
@@ -17183,9 +18671,11 @@
                 quizView.classList.add('active');
             }
 
+            clearQuizCanvas();
             startSession();
             startPharmaExamTimer();
             loadQuestion();
+            saveInProgressExamLocal();
 
             if (typeof showOpenBookPdfTrigger === 'function') {
                 showOpenBookPdfTrigger(true);
@@ -18625,6 +20115,7 @@
             if (!canvas || !ctx) return;
             if (!Session.drawings) Session.drawings = {};
             Session.drawings[Session.index] = canvas.toDataURL();
+            if (typeof saveInProgressExamLocal === 'function') saveInProgressExamLocal(true);
         }
 
         function loadCurrentDrawing() {
