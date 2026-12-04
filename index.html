@@ -5369,6 +5369,49 @@
             opacity: 0.6;
         }
 
+        .editor-batch-confirm-box {
+            display: none;
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: var(--text-light);
+            font-size: 0.85rem;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .editor-batch-confirm-box.show {
+            display: flex;
+        }
+
+        .editor-batch-confirm-msg {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 700;
+            color: #34d399;
+        }
+
+        .editor-resolve-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 0.84rem;
+            color: var(--text-light);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .editor-resolve-check input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #10B981;
+            cursor: pointer;
+        }
+
         @keyframes loading-ui-text-dots {
 
             0%,
@@ -17571,6 +17614,7 @@
                 const reportsCol = window.collection(window.db, 'reports');
                 await window.addDoc(reportsCol, {
                     module: currentMod,
+                    questionId: (currentQ && currentQ.id) ? String(currentQ.id) : '',
                     question: currentQ ? currentQ.q : '',
                     correctAnswer: qCorrectAns,
                     correctIndex: qCorrectIdx,
@@ -20946,7 +20990,7 @@
             if (editorDownloadBtn) editorDownloadBtn.style.display = isRepEditor ? 'none' : 'inline-flex';
 
             const editorBackBtn = document.getElementById('editor-btn-back-reports');
-            if (editorBackBtn) editorBackBtn.style.display = isRepEditor ? 'inline-flex' : 'none';
+            if (editorBackBtn) editorBackBtn.style.display = (isRepEditor || window._editorFromReportsActive) ? 'inline-flex' : 'none';
 
             if (isRepEditor) {
                 ['users', 'feedback', 'analysis', 'modules'].forEach(t => {
@@ -21925,13 +21969,13 @@
                 <!-- Action Buttons Toolbar -->
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid var(--border-color); padding-top:10px;">
                     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                        <!-- Fix in Question Editor Button -->
-                        <button onclick="adminEditReportById('${firstRep.id}')"
+                        <!-- Edit this question Button -->
+                        <button onclick="adminEditReportById('${firstRep.id}', { isCommon: true })"
                             style="padding:7px 15px; border-radius:8px; border:1px solid rgba(59, 130, 246, 0.4); background:rgba(59, 130, 246, 0.12); color:#60a5fa; font-size:0.83rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:all 0.2s;"
                             onmouseover="this.style.background='rgba(59, 130, 246, 0.25)'"
                             onmouseout="this.style.background='rgba(59, 130, 246, 0.12)'"
-                            title="Open in Question Editor (Saving auto-resolves all reports)">
-                            <i class="ri-edit-2-line"></i> Fix in Editor
+                            title="Open this exact question directly in the editor">
+                            <i class="ri-edit-2-line"></i> Edit this question
                         </button>
 
                         <!-- Copy Question Button -->
@@ -22480,13 +22524,13 @@
                     <!-- Action Buttons Toolbar -->
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid var(--border-color); padding-top:10px;">
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <!-- Fix in Question Editor Button -->
+                            <!-- Edit this question Button -->
                             <button onclick="adminEditReportById('${r.id}')"
                                 style="padding:6px 14px; border-radius:8px; border:1px solid rgba(59, 130, 246, 0.4); background:rgba(59, 130, 246, 0.1); color:#60a5fa; font-size:0.82rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;"
                                 onmouseover="this.style.background='rgba(59, 130, 246, 0.2)'"
                                 onmouseout="this.style.background='rgba(59, 130, 246, 0.1)'"
-                                title="Open this question in the Admin Question Editor">
-                                <i class="ri-edit-2-line"></i> Fix in Editor
+                                title="Open this exact question directly in the Admin Question Editor">
+                                <i class="ri-edit-2-line"></i> Edit this question
                             </button>
 
                             <!-- Copy Question Button -->
@@ -22505,7 +22549,7 @@
                                 style="padding:6px 14px; border-radius:8px; border:1px solid ${isResolved ? 'rgba(245, 158, 11, 0.45)' : 'rgba(16, 185, 129, 0.45)'}; background:${isResolved ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.1)'}; color:${isResolved ? '#fbbf24' : '#34d399'}; font-size:0.82rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.2s;"
                                 onmouseover="this.style.filter='brightness(1.15)'"
                                 onmouseout="this.style.filter='none'">
-                                <i class="${isResolved ? 'ri-arrow-go-back-line' : 'ri-check-line'}"></i> ${isResolved ? 'Reopen' : (countForQ > 1 ? `Resolve All (${countForQ})` : 'Mark Resolved')}
+                                <i class="${isResolved ? 'ri-arrow-go-back-line' : 'ri-check-line'}"></i> ${isResolved ? 'Reopen' : (countForQ > 1 ? `Resolve All (${countForQ})` : 'Mark as resolved')}
                             </button>
 
                             <!-- Delete Report Button -->
@@ -22739,13 +22783,77 @@
             }
         };
 
-        window.adminEditReportById = async function (reportId) {
+        window.adminEditReportById = async function (reportId, opts = {}) {
             const report = allAdminReports.find(r => r.id === reportId);
-            if (!report || !report.question) {
-                if (window.showToast) window.showToast('Question details not found', 'error');
+            if (!report || (!report.question && !report.questionId && !report.qId)) {
+                if (window.showToast) window.showToast('Question details not found on this report.', 'error');
                 return;
             }
 
+            const targetDocId = typeof resolveEditorDocIdForModule === 'function'
+                ? resolveEditorDocIdForModule(report.module)
+                : null;
+
+            if (targetDocId && typeof ensureEditorDocLoaded === 'function') {
+                await ensureEditorDocLoaded(targetDocId);
+            }
+
+            const matchedItem = typeof findExactEditorItemForReport === 'function'
+                ? findExactEditorItemForReport(report, targetDocId)
+                : null;
+
+            if (!matchedItem) {
+                const modMsg = report.module ? ` in module "${report.module}"` : '';
+                const notFoundMsg = `Could not find this exact question${modMsg}. It may have been edited or deleted.`;
+                if (window.showToast) window.showToast(notFoundMsg, 'error');
+
+                window._editorFromReportsActive = true;
+                _allowReportEditorNav = true;
+                try {
+                    adminTab('editor');
+                } finally {
+                    _allowReportEditorNav = false;
+                }
+                if (typeof syncAdminRoleUI === 'function') syncAdminRoleUI();
+
+                const statusMsg = document.getElementById('editor-status-msg');
+                if (statusMsg) statusMsg.style.display = 'none';
+                const searchContainer = document.getElementById('editor-search-container');
+                if (searchContainer) searchContainer.style.display = 'flex';
+                const selectMod = document.getElementById('editor-module-select');
+                if (selectMod) selectMod.value = targetDocId || 'all';
+                const searchInput = document.getElementById('editor-search-input');
+                if (searchInput) searchInput.value = '';
+                const resultsContainer = document.getElementById('editor-results-container');
+                if (resultsContainer) {
+                    resultsContainer.innerHTML = `
+                        <div style="text-align:center; padding:2rem 1.5rem; border-radius:14px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.35); color:var(--text-light);">
+                            <div style="font-size:2rem; color:#f87171; margin-bottom:8px;"><i class="ri-error-warning-line"></i></div>
+                            <div style="font-weight:800; font-size:1.05rem; margin-bottom:6px; color:#f87171;">Question Not Found</div>
+                            <div style="font-size:0.88rem; color:var(--text-gray); max-width:520px; margin:0 auto 14px;">${escapeHTML(notFoundMsg)}</div>
+                            <button type="button" onclick="adminTab('reports')"
+                                style="padding:8px 16px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-light); font-weight:700; font-size:0.84rem; cursor:pointer;">
+                                <i class="ri-arrow-left-line"></i> Back to Reports
+                            </button>
+                        </div>`;
+                }
+                return;
+            }
+
+            // Collect loaded pending report ID(s) represented by this card
+            const repNorm = (report.question || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const repQId = String(report.questionId || report.qId || '').trim();
+            let resolveReportIds = [report.id];
+            if (opts && opts.isCommon) {
+                resolveReportIds = allAdminReports
+                    .filter(r => r && r.id && (r.status || 'pending') !== 'resolved' &&
+                        ((repQId && String(r.questionId || r.qId || '') === repQId) ||
+                            (repNorm && (r.question || '').trim().toLowerCase().replace(/\s+/g, ' ') === repNorm)))
+                    .map(r => r.id);
+                if (resolveReportIds.length === 0) resolveReportIds = [report.id];
+            }
+
+            window._editorFromReportsActive = true;
             _allowReportEditorNav = true;
             try {
                 adminTab('editor');
@@ -22754,30 +22862,25 @@
             }
             if (typeof syncAdminRoleUI === 'function') syncAdminRoleUI();
 
-            setTimeout(async () => {
-                const searchInput = document.getElementById('editor-search-input');
-                const selectMod = document.getElementById('editor-module-select');
+            const statusMsg = document.getElementById('editor-status-msg');
+            if (statusMsg) statusMsg.style.display = 'none';
+            const searchContainer = document.getElementById('editor-search-container');
+            if (searchContainer) searchContainer.style.display = 'flex';
+            const selectMod = document.getElementById('editor-module-select');
+            if (selectMod) selectMod.value = matchedItem.docId || targetDocId || 'all';
+            const searchInput = document.getElementById('editor-search-input');
+            if (searchInput) searchInput.value = '';
 
-                if (searchInput) {
-                    searchInput.value = report.question.trim().slice(0, 70);
-                }
-                const reportDocMap = window.MODULE_KEY_TO_DOC_ID || (typeof MODULE_KEY_TO_DOC_ID !== 'undefined' ? MODULE_KEY_TO_DOC_ID : {});
-                if (selectMod && report.module) {
-                    const docId = reportDocMap[report.module];
-                    if (docId) {
-                        selectMod.value = docId;
-                    } else {
-                        selectMod.value = 'all';
-                    }
-                }
-
-                if (typeof window.handleEditorSearch === 'function') {
-                    await window.handleEditorSearch();
-                }
-                if (window.showToast) {
-                    window.showToast('Question loaded in editor!', 'success');
-                }
-            }, 200);
+            if (typeof window.openEditorQuestionDirect === 'function') {
+                window.openEditorQuestionDirect(matchedItem, {
+                    reportId: report.id,
+                    reportIds: resolveReportIds,
+                    isAlreadyResolved: (report.status === 'resolved' && !opts?.isCommon)
+                });
+            }
+            if (window.showToast) {
+                window.showToast('Opened exact reported question in editor!', 'success');
+            }
         };
 
         window.adminCopyReportQuestion = function (reportId) {
@@ -23715,6 +23818,9 @@
             const isRepEditor = !!(window.isReportsEditorUID && window.isReportsEditorUID(window.currentUserId));
             if (isRepEditor && tab !== 'reports' && !(tab === 'editor' && _allowReportEditorNav)) {
                 tab = 'reports';
+            }
+            if (tab !== 'editor') {
+                window._editorFromReportsActive = false;
             }
             if (typeof syncAdminRoleUI === 'function') syncAdminRoleUI();
             ['users', 'feedback', 'reports', 'analysis', 'editor', 'modules'].forEach(t => {
@@ -24842,8 +24948,123 @@
             if (typeof window.__onDocPersisted === 'function') window.__onDocPersisted(docId);
         }
 
+        function getModuleKeyForEditorDocId(docId) {
+            const modDocMap = window.MODULE_KEY_TO_DOC_ID || (typeof MODULE_KEY_TO_DOC_ID !== 'undefined' ? MODULE_KEY_TO_DOC_ID : {});
+            for (const [k, v] of Object.entries(modDocMap)) {
+                if (v === docId) return k;
+            }
+            return null;
+        }
+
+        function resolveEditorDocIdForModule(moduleName) {
+            if (!moduleName) return null;
+            const modDocMap = window.MODULE_KEY_TO_DOC_ID || (typeof MODULE_KEY_TO_DOC_ID !== 'undefined' ? MODULE_KEY_TO_DOC_ID : {});
+            if (modDocMap[moduleName]) return modDocMap[moduleName];
+            const clean = String(moduleName).trim().toLowerCase();
+            for (const [k, v] of Object.entries(modDocMap)) {
+                if (k.trim().toLowerCase() === clean || v.toLowerCase() === clean) return v;
+            }
+            return null;
+        }
+
+        function registerEditorDocInMemory(docId, dataObj) {
+            editorAllData[docId] = dataObj;
+            editorAllQuestionsFlat = editorAllQuestionsFlat.filter(q => q.docId !== docId);
+            if (editorDocChaptersMap[docId]) editorDocChaptersMap[docId] = [];
+            const list = (dataObj && dataObj.questionsList) ? dataObj.questionsList : dataObj;
+            editorAllQuestionsFlat.push(...extractQuestionsWithRefs(list, docId));
+        }
+
+        async function hydrateEditorDocFromLocalCache(docId) {
+            if (editorAllData[docId]) return true;
+            const moduleKey = getModuleKeyForEditorDocId(docId);
+            if (!moduleKey) return false;
+
+            const cacheMap = window.cachedModuleUpdatedAts || (typeof cachedModuleUpdatedAts !== 'undefined' ? cachedModuleUpdatedAts : {});
+            const memDB = (typeof DB !== 'undefined' && DB[moduleKey]) ? DB[moduleKey] : (window.DB && window.DB[moduleKey] ? window.DB[moduleKey] : null);
+            const hasMemCache = !!(memDB && cacheMap && cacheMap[moduleKey] && ((Array.isArray(memDB) && memDB.length > 0) || (!Array.isArray(memDB) && Object.keys(memDB).length > 0)));
+            if (hasMemCache) {
+                const wrapped = Array.isArray(memDB) ? { questionsList: memDB } : memDB;
+                registerEditorDocInMemory(docId, wrapped);
+                return true;
+            }
+            if (typeof getIDBCache === 'function') {
+                try {
+                    const cached = await getIDBCache(moduleKey);
+                    if (cached && cached.data && ((Array.isArray(cached.data) && cached.data.length > 0) || (!Array.isArray(cached.data) && Object.keys(cached.data).length > 0))) {
+                        const wrapped = Array.isArray(cached.data) ? { questionsList: cached.data } : cached.data;
+                        registerEditorDocInMemory(docId, wrapped);
+                        return true;
+                    }
+                } catch (e) { }
+            }
+            return false;
+        }
+
+        function findExactEditorItemForReport(report, targetDocId) {
+            if (!report) return null;
+            const repQId = String(report.questionId || report.qId || '').trim();
+            const targetTextNorm = (report.question || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const repSubj = String(report.subject || '').trim().toLowerCase();
+            const repChap = String(report.chapter || '').trim().toLowerCase();
+
+            const sectionScore = (item) => {
+                let s = 0;
+                const iSubj = String(item.subject || '').trim().toLowerCase();
+                const iChap = String(item.chapter || '').trim().toLowerCase();
+                if (repSubj && iSubj === repSubj) s += 4;
+                if (repChap && iChap === repChap) s += 4;
+                else if (repSubj && iChap === repSubj) s += 2;
+                return s;
+            };
+
+            const scopedPool = targetDocId
+                ? editorAllQuestionsFlat.filter(it => it && it.docId === targetDocId)
+                : editorAllQuestionsFlat;
+
+            if (repQId) {
+                const idMatches = scopedPool.filter(it => it.qRef && String(it.qRef.id || '').trim() === repQId);
+                if (idMatches.length > 0) {
+                    return idMatches.sort((a, b) => sectionScore(b) - sectionScore(a))[0];
+                }
+                if (targetDocId) {
+                    const anyIdMatches = editorAllQuestionsFlat.filter(it => it && it.qRef && String(it.qRef.id || '').trim() === repQId);
+                    if (anyIdMatches.length > 0) {
+                        return anyIdMatches.sort((a, b) => sectionScore(b) - sectionScore(a))[0];
+                    }
+                }
+            }
+
+            if (targetTextNorm) {
+                const textMatches = scopedPool.filter(it => it.qRef && (it.qRef.q || '').trim().toLowerCase().replace(/\s+/g, ' ') === targetTextNorm);
+                if (textMatches.length > 0) {
+                    return textMatches.sort((a, b) => sectionScore(b) - sectionScore(a))[0];
+                }
+                if (window.pendingEdits && window.pendingEdits.size > 0) {
+                    for (const e of window.pendingEdits.values()) {
+                        if ((!targetDocId || e.docId === targetDocId) && e.originalSnapshot && (e.originalSnapshot.q || '').trim().toLowerCase().replace(/\s+/g, ' ') === targetTextNorm) {
+                            const liveItem = editorAllQuestionsFlat.find(it => it && it.docId === e.docId && it.qRef === e.qRef);
+                            if (liveItem) return liveItem;
+                        }
+                    }
+                }
+                if (targetDocId && scopedPool.length > 0) {
+                    const softMatches = scopedPool.filter(it => it.qRef && (it.qRef.q || '').trim().toLowerCase().replace(/\s+/g, ' ').includes(targetTextNorm));
+                    if (softMatches.length === 1) return softMatches[0];
+                }
+                if (targetDocId) {
+                    const crossMatches = editorAllQuestionsFlat.filter(it => it && it.qRef && (it.qRef.q || '').trim().toLowerCase().replace(/\s+/g, ' ') === targetTextNorm);
+                    if (crossMatches.length > 0) {
+                        return crossMatches.sort((a, b) => sectionScore(b) - sectionScore(a))[0];
+                    }
+                }
+            }
+            return null;
+        }
+
         async function ensureEditorDocLoaded(docId) {
             if (editorAllData[docId]) return true;
+            if (await hydrateEditorDocFromLocalCache(docId)) return true;
             try {
                 const docRef = window.doc(window.db, "content", docId);
                 let snap;
@@ -24884,9 +25105,7 @@
                     }
 
                     editorRemoteMeta[docId] = { wasChunked, chunkCount: originalChunkCount };
-                    editorAllData[docId] = data;
-                    let list = data.questionsList || data;
-                    editorAllQuestionsFlat.push(...extractQuestionsWithRefs(list, docId));
+                    registerEditorDocInMemory(docId, data);
                     return true;
                 }
             } catch (e) {
@@ -24895,43 +25114,40 @@
             return false;
         }
 
-        window.handleEditorSearch = async function () {
-            const term = document.getElementById('editor-search-input').value.trim().toLowerCase();
-            const selectedModuleDoc = document.getElementById('editor-module-select') ? document.getElementById('editor-module-select').value : 'all';
+        window.__editorCardItems = window.__editorCardItems || {};
+        window.__editorCardReportCtx = window.__editorCardReportCtx || {};
+        window._editorDirectTarget = null;
+        let _editorCardSeq = 0;
+
+        function renderEditorQuestionCards(results, options = {}) {
             const resultsContainer = document.getElementById('editor-results-container');
-
-            if (term.length < 3) {
-                resultsContainer.innerHTML = '';
-                return;
-            }
-
-            resultsContainer.innerHTML = '<div style="text-align:center; color:var(--accent); padding:2rem;"><i class="ri-loader-4-line" style="animation:spin 1s linear infinite; display:inline-block; font-size:1.5rem;"></i><br>Searching questions...</div>';
-
-            const docsToSearch = selectedModuleDoc === 'all' ? editorDocIds : [selectedModuleDoc];
-            const neededDocs = docsToSearch.filter(id => !editorAllData[id]);
-            if (neededDocs.length > 0) {
-                await Promise.all(neededDocs.map(id => ensureEditorDocLoaded(id)));
-            }
-
-            const results = editorAllQuestionsFlat.filter(item => {
-                if (selectedModuleDoc !== 'all' && item.docId !== selectedModuleDoc) return false;
-                return item.qRef && item.qRef.q && item.qRef.q.toLowerCase().includes(term);
-            }).slice(0, 15);
-
+            if (!resultsContainer) return;
             resultsContainer.innerHTML = '';
 
-            if (results.length === 0) {
+            if (!Array.isArray(results) || results.length === 0) {
                 resultsContainer.innerHTML = '<div style="text-align:center; color:gray;">No results match your search.</div>';
                 return;
             }
 
+            if (options.reportContext) {
+                const notice = document.createElement('div');
+                notice.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; padding:10px 14px; border-radius:10px; background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); color:#93c5fd; font-size:0.84rem; font-weight:700;';
+                notice.innerHTML = `<span><i class="ri-focus-3-line"></i> Direct report edit — changes apply directly to this exact question</span>` +
+                    `<button type="button" onclick="window._editorDirectTarget=null; window.handleEditorSearch();" style="background:transparent; border:1px solid rgba(147,197,253,0.4); color:#93c5fd; padding:4px 10px; border-radius:6px; font-size:0.78rem; font-weight:700; cursor:pointer;">Clear Focus</button>`;
+                resultsContainer.appendChild(notice);
+            }
+
             const isRepEditorOnly = !!(window.isReportsEditorUID && window.isReportsEditorUID(window.currentUserId));
-            results.forEach((item, index) => {
+            results.forEach((item) => {
+                const index = ++_editorCardSeq;
                 const card = document.createElement('div');
                 card.className = 'result-card';
+                card.dataset.cardKey = String(index);
+
+                const markDirty = () => { card.dataset.dirty = 'true'; };
 
                 let optionsHtml = '';
-                item.qRef.o.forEach((opt, optIndex) => {
+                (item.qRef.o || []).forEach((opt, optIndex) => {
                     const isChecked = item.qRef.a === optIndex ? 'checked' : '';
                     optionsHtml += `
                     <div class="option-row" id="opt_row_${index}_${optIndex}" data-qidx="${index}" data-oidx="${optIndex}">
@@ -24997,7 +25213,7 @@
                         <i class="ri-file-copy-line"></i> Copy Question & Choices
                     </button>
                 </div>
-                <textarea class="edit-input" id="q_text_${index}">${item.qRef.q}</textarea>
+                <textarea class="edit-input" id="q_text_${index}"></textarea>
 
                 <div style="color: var(--text-gray); font-size: 12px; margin-bottom: 5px;">Options (Select radio for correct answer):</div>
                 <div class="option-group" id="opt_group_${index}">${optionsHtml}
@@ -25007,6 +25223,17 @@
                 </div>
 
                 ${moveSectionHtml}
+
+                <div class="editor-batch-confirm-box" id="batch_confirm_${index}">
+                    <div class="editor-batch-confirm-msg" id="batch_confirm_msg_${index}">
+                        <i class="ri-checkbox-circle-fill"></i>
+                        <span>Saved to batch</span>
+                    </div>
+                    <label class="editor-resolve-check" id="resolve_rep_wrap_${index}" style="display: none;">
+                        <input type="checkbox" id="resolve_rep_cb_${index}" checked onchange="window.__onResolveCheckboxChange(${index}, this.checked)">
+                        <span id="resolve_rep_label_${index}">Mark this report as resolved</span>
+                    </label>
+                </div>
 
                 <div class="action-buttons">
                     <button class="btn save-btn" id="btn_save_${index}" onclick="window.saveEdits(${index}, '${item.docId}')">
@@ -25043,13 +25270,71 @@
                     </button>`}
                 </div>
             `;
+                const qTextEl = card.querySelector(`#q_text_${index}`);
+                if (qTextEl) qTextEl.value = item.qRef.q || '';
+
+                card.addEventListener('input', (ev) => {
+                    if (ev.target && ev.target.closest && ev.target.closest('.result-card')) {
+                        markDirty();
+                    }
+                });
+                card.addEventListener('change', (ev) => {
+                    if (ev.target && ev.target.closest && ev.target.closest('.option-row')) {
+                        markDirty();
+                    }
+                });
+
                 resultsContainer.appendChild(card);
+                window.__editorCardItems[index] = item;
                 window[`editRef_${index}`] = item;
+                if (options.reportContext) {
+                    window.__editorCardReportCtx[index] = options.reportContext;
+                } else {
+                    delete window.__editorCardReportCtx[index];
+                }
                 if (window.__refreshPendingBadge) window.__refreshPendingBadge(index, item);
 
                 const group = card.querySelector(`#opt_group_${index}`);
                 if (group) window.setupDragDrop(group, index);
             });
+        }
+
+        window.openEditorQuestionDirect = function (item, reportContext) {
+            if (!item || !item.qRef) return;
+            window._editorDirectTarget = { item, reportContext };
+            renderEditorQuestionCards([item], { reportContext });
+        };
+
+        window.handleEditorSearch = async function () {
+            const term = document.getElementById('editor-search-input').value.trim().toLowerCase();
+            const selectedModuleDoc = document.getElementById('editor-module-select') ? document.getElementById('editor-module-select').value : 'all';
+            const resultsContainer = document.getElementById('editor-results-container');
+
+            if (term.length >= 3) {
+                window._editorDirectTarget = null;
+            } else if (window._editorDirectTarget && window._editorDirectTarget.item) {
+                return;
+            }
+
+            if (term.length < 3) {
+                if (resultsContainer) resultsContainer.innerHTML = '';
+                return;
+            }
+
+            resultsContainer.innerHTML = '<div style="text-align:center; color:var(--accent); padding:2rem;"><i class="ri-loader-4-line" style="animation:spin 1s linear infinite; display:inline-block; font-size:1.5rem;"></i><br>Searching questions...</div>';
+
+            const docsToSearch = selectedModuleDoc === 'all' ? editorDocIds : [selectedModuleDoc];
+            const neededDocs = docsToSearch.filter(id => !editorAllData[id]);
+            if (neededDocs.length > 0) {
+                await Promise.all(neededDocs.map(id => ensureEditorDocLoaded(id)));
+            }
+
+            const results = editorAllQuestionsFlat.filter(item => {
+                if (selectedModuleDoc !== 'all' && item.docId !== selectedModuleDoc) return false;
+                return item.qRef && item.qRef.q && item.qRef.q.toLowerCase().includes(term);
+            }).slice(0, 15);
+
+            renderEditorQuestionCards(results);
         };
 
         window.setupDragDrop = function (group, qIndex) {
@@ -25086,28 +25371,22 @@
                 row.addEventListener('drop', function (e) {
                     e.preventDefault(); e.stopPropagation();
                     if (!dragSrcEl) return;
-                    const item = window[`editRef_${qIndex}`];
                     const currentRows = group.querySelectorAll('.option-row');
-                    const newOptions = [];
-                    let newAnswer = 0;
                     currentRows.forEach((r, i) => {
                         const input = r.querySelector('input[type="text"]');
-                        newOptions.push(input ? input.value : '');
                         const radio = r.querySelector('input[type="radio"]');
-                        if (radio && radio.checked) newAnswer = i;
                         r.dataset.oidx = i; r.id = `opt_row_${qIndex}_${i}`;
                         if (radio) radio.value = i;
                         if (input) input.id = `opt_text_${qIndex}_${i}`;
                     });
-                    if (item && item.qRef) {
-                        item.qRef.o = newOptions; item.qRef.a = newAnswer;
-                    }
+                    const card = group.closest('.result-card');
+                    if (card) card.dataset.dirty = 'true';
                 });
             });
         };
 
         window.addChoice = function (index) {
-            const item = window[`editRef_${index}`];
+            const item = (window.__editorCardItems && window.__editorCardItems[index]) || window[`editRef_${index}`];
             if (!item) return;
             const group = document.getElementById(`opt_group_${index}`);
             if (!group) return;
@@ -25115,9 +25394,6 @@
             const addBtn = group.querySelector('.add-choice-btn');
             const existingRows = group.querySelectorAll('.option-row');
             const newOptIndex = existingRows.length;
-            if (item.qRef && Array.isArray(item.qRef.o)) {
-                item.qRef.o.push('');
-            }
 
             const row = document.createElement('div');
             row.className = 'option-row';
@@ -25128,6 +25404,8 @@
 
             group.insertBefore(row, addBtn);
             window.setupDragDrop(group, index);
+            const card = group.closest('.result-card');
+            if (card) card.dataset.dirty = 'true';
             const input = row.querySelector('.edit-input');
             if (input) input.focus();
         };
@@ -25149,6 +25427,8 @@
                 const row = document.getElementById(`opt_row_${index}_${btnOrIdx}`);
                 if (row) row.remove();
             }
+            const card = group.closest('.result-card');
+            if (card) card.dataset.dirty = 'true';
         };
 
         window.moveQuestion = async function (index, docId) {
@@ -25156,7 +25436,7 @@
                 if (window.showToast) window.showToast('Not allowed for Reports Editor', 'error');
                 return;
             }
-            const item = window[`editRef_${index}`];
+            const item = (window.__editorCardItems && window.__editorCardItems[index]) || window[`editRef_${index}`];
             const targetChapterIdx = parseInt(document.getElementById(`move_target_${index}`).value);
             const btn = document.getElementById(`btn_move_${index}`);
             const chapters = editorDocChaptersMap[docId] || [];
@@ -25172,8 +25452,17 @@
                 await saveEditorDocToFirestore(docId);
                 const flatEntry = editorAllQuestionsFlat.find(q => q.qRef === item.qRef);
                 if (flatEntry) { flatEntry.dataObj = targetChapter.arr; flatEntry.subject = targetChapter.subject; flatEntry.chapter = targetChapter.chapter; }
+                item.dataObj = targetChapter.arr;
+                item.subject = targetChapter.subject;
+                item.chapter = targetChapter.chapter;
                 btn.innerHTML = '<i class="ri-check-line"></i> Moved successfully!'; btn.style.background = 'rgba(16,185,129,0.2)'; btn.style.color = '#10B981'; btn.style.borderColor = '#10B981';
-                setTimeout(() => { handleEditorSearch(); }, 1500);
+                setTimeout(() => {
+                    if (window._editorDirectTarget && window._editorDirectTarget.item === item) {
+                        window.openEditorQuestionDirect(item, window._editorDirectTarget.reportContext);
+                    } else {
+                        handleEditorSearch();
+                    }
+                }, 1500);
             } catch (error) {
                 console.error('Move error:', error); alert('An error occurred while moving question: ' + (error.message || error));
                 btn.innerHTML = '<i class="ri-swap-box-line"></i> Move to Chapter'; btn.disabled = false;
@@ -25227,13 +25516,27 @@
             document.getElementById('pe-discard-btn').disabled = busy;
         }
 
-        // Called from handleEditorSearch for every rendered card, and after staging/applying
+        window.__onResolveCheckboxChange = function (cardKey, checked) {
+            const item = (window.__editorCardItems && window.__editorCardItems[cardKey]) || window[`editRef_${cardKey}`];
+            if (!item) return;
+            const entry = window.pendingEdits.get(window.__pendingKey(item));
+            if (entry) {
+                entry.resolveReportOnApply = !!checked;
+            }
+            if (window.__editorCardReportCtx && window.__editorCardReportCtx[cardKey]) {
+                window.__editorCardReportCtx[cardKey].resolveChecked = !!checked;
+            }
+        };
+
+        // Called from renderEditorQuestionCards and after staging/applying
         window.__refreshPendingBadge = function (index, item) {
             const btn = document.getElementById(`btn_save_${index}`);
             if (!btn) return;
             const card = btn.closest('.result-card');
             if (!card) return;
-            const isPending = window.pendingEdits.has(window.__pendingKey(item));
+            const key = window.__pendingKey(item);
+            const entry = window.pendingEdits.get(key);
+            const isPending = !!entry;
             card.classList.toggle('is-pending', isPending);
             let badge = card.querySelector('.pending-badge');
             if (isPending && !badge) {
@@ -25249,10 +25552,46 @@
             btn.innerHTML = isPending
                 ? "<i class='ri-check-line'></i> Staged ✓"
                 : "<i class='ri-save-line'></i> Save to Batch";
+
+            const confirmBox = document.getElementById(`batch_confirm_${index}`);
+            const confirmMsg = document.getElementById(`batch_confirm_msg_${index}`);
+            const resolveWrap = document.getElementById(`resolve_rep_wrap_${index}`);
+            const resolveCb = document.getElementById(`resolve_rep_cb_${index}`);
+            const resolveLbl = document.getElementById(`resolve_rep_label_${index}`);
+            if (confirmBox) {
+                if (isPending) {
+                    confirmBox.classList.add('show');
+                    if (confirmMsg) {
+                        confirmMsg.innerHTML = `<i class="ri-checkbox-circle-fill"></i> <span>Saved to batch — question is in pending batch (${window.pendingEdits.size} pending). Click "Apply all changes" to publish.</span>`;
+                    }
+                    const reportCtx = (entry && entry.openedFromReport && entry.resolveReportIds && entry.resolveReportIds.length > 0)
+                        ? entry
+                        : (window.__editorCardReportCtx && window.__editorCardReportCtx[index] && window.__editorCardReportCtx[index].reportIds
+                            ? {
+                                resolveReportIds: window.__editorCardReportCtx[index].reportIds,
+                                resolveReportOnApply: window.__editorCardReportCtx[index].resolveChecked !== false
+                            }
+                            : null);
+                    if (resolveWrap && resolveCb && reportCtx && reportCtx.resolveReportIds && reportCtx.resolveReportIds.length > 0) {
+                        resolveWrap.style.display = 'inline-flex';
+                        resolveCb.checked = reportCtx.resolveReportOnApply !== false;
+                        if (resolveLbl) {
+                            const cnt = reportCtx.resolveReportIds.length;
+                            resolveLbl.textContent = cnt > 1
+                                ? `Mark these ${cnt} reports as resolved`
+                                : 'Mark this report as resolved';
+                        }
+                    } else if (resolveWrap) {
+                        resolveWrap.style.display = 'none';
+                    }
+                } else {
+                    confirmBox.classList.remove('show');
+                    if (resolveWrap) resolveWrap.style.display = 'none';
+                }
+            }
         };
 
-        // Post-save work for a group of questions: Top Mistakes cache + auto-resolve reports.
-        // Reports are fetched from Firestore ONCE for the whole group.
+        // Post-save work for applied entries: Top Mistakes cache + resolve checked reports (zero new Firestore reads/queries).
         async function runPostSaveForEntries(entries) {
             if (!entries || !entries.length) return 0;
 
@@ -25277,64 +25616,50 @@
                 }
             }
 
-            // 2) Auto-resolve reports (match by old OR new question text)
+            // 2) Resolve reports using already-loaded report cache (zero extra Firestore reads/queries)
             const byNorm = new Map();
-            const exactQuestions = new Set();
             entries.forEach(e => {
+                if (e.openedFromReport && e.resolveReportOnApply === false) return;
                 const oldQ = (e.originalSnapshot.q || '').trim();
                 const newQText = (e.newQ || '').trim();
-                byNorm.set(normQ(oldQ), e);
-                byNorm.set(normQ(newQText), e);
-                if (oldQ) exactQuestions.add(oldQ);
-                if (newQText) exactQuestions.add(newQText);
+                if (oldQ) byNorm.set(normQ(oldQ), e);
+                if (newQText) byNorm.set(normQ(newQText), e);
             });
 
             const candidateById = new Map();
             const canWrite = !!(window.db && window.updateDoc && window.doc);
 
-            if (typeof allAdminReports !== 'undefined' && Array.isArray(allAdminReports)) {
-                allAdminReports.forEach(r => {
-                    if (!r || !r.question || !r.id) return;
-                    const e = byNorm.get(normQ(r.question));
-                    if (!e) return;
-                    if (r.status !== 'resolved') {
-                        candidateById.set(r.id, { id: r.id, entry: e, ref: null });
-                    }
-                });
-            }
-
-            // Targeted per-question Firestore query for any pending reports matching edited questions (avoids scanning full collection)
-            let lookupError = null;
-            try {
-                if (window.collection && window.query && window.where && window.getDocs && canWrite && exactQuestions.size > 0) {
-                    const qList = Array.from(exactQuestions).slice(0, 10);
-                    const snaps = await Promise.all(qList.map(qText =>
-                        window.getDocs(window.query(
-                            window.collection(window.db, 'reports'),
-                            window.where('question', '==', qText),
-                            ...(window.limit ? [window.limit(20)] : [])
-                        ))
-                    ));
-                    snaps.forEach(pSnap => {
-                        pSnap.forEach(d => {
-                            if (candidateById.has(d.id)) return;
-                            const dData = d.data();
-                            if (dData && (dData.status || 'pending') !== 'resolved' && dData.question && byNorm.has(normQ(dData.question))) {
-                                candidateById.set(d.id, { id: d.id, entry: byNorm.get(normQ(dData.question)), ref: d.ref || null });
-                            }
-                        });
+            // Explicit report IDs checked in editor batch confirmation
+            entries.forEach(e => {
+                if (e.openedFromReport && e.resolveReportOnApply === false) return;
+                if (Array.isArray(e.resolveReportIds) && e.resolveReportIds.length > 0 && e.resolveReportOnApply !== false) {
+                    e.resolveReportIds.forEach(rId => {
+                        if (!rId) return;
+                        const cached = (typeof reportsState !== 'undefined' && reportsState.byId) ? reportsState.byId.get(rId) : null;
+                        if (cached && cached.status === 'resolved') return;
+                        candidateById.set(rId, { id: rId, entry: e });
                     });
                 }
-            } catch (fsErr) {
-                lookupError = fsErr;
-                console.warn('Firestore auto-resolve lookup error:', fsErr);
+            });
+
+            // Also match any already-loaded pending reports in memory for non-report-opened edits (unless unchecked)
+            if (typeof allAdminReports !== 'undefined' && Array.isArray(allAdminReports) && byNorm.size > 0) {
+                allAdminReports.forEach(r => {
+                    if (!r || !r.question || !r.id || r.status === 'resolved') return;
+                    const e = byNorm.get(normQ(r.question));
+                    if (!e) return;
+                    if (e.openedFromReport && e.resolveReportOnApply === false) return;
+                    if (!candidateById.has(r.id)) {
+                        candidateById.set(r.id, { id: r.id, entry: e });
+                    }
+                });
             }
 
             const candidates = Array.from(candidateById.values());
             const nowTs = Date.now();
             const updateResults = canWrite && candidates.length > 0
                 ? await Promise.allSettled(candidates.map(async (item) => {
-                    const docRef = item.ref || window.doc(window.db, 'reports', item.id);
+                    const docRef = window.doc(window.db, 'reports', item.id);
                     await window.updateDoc(docRef, {
                         status: 'resolved',
                         resolvedAt: nowTs,
@@ -25351,37 +25676,46 @@
                 else failedErrors.push(res.reason);
             });
 
-            // Reload only the affected report(s) from the server and update in place
-            if (typeof reloadSingleReportFromServer === 'function' && candidates.length > 0) {
-                await Promise.allSettled(candidates.map(c => reloadSingleReportFromServer(c.id)));
-            }
+            // Update local report caches and counters without extra Firestore reads
             succeededItems.forEach(item => {
-                const cached = typeof reportsState !== 'undefined' && reportsState.byId ? reportsState.byId.get(item.id) : null;
-                if (cached && item.entry) {
-                    cached.options = item.entry.newO;
-                    cached.correctIndex = item.entry.newA;
-                    cached.correctAnswer = item.entry.newO[item.entry.newA] || '';
+                const cached = (typeof reportsState !== 'undefined' && reportsState.byId) ? reportsState.byId.get(item.id) : null;
+                const wasAlreadyResolved = cached && cached.status === 'resolved';
+                const updatedObj = cached ? { ...cached } : { id: item.id };
+                updatedObj.status = 'resolved';
+                updatedObj.resolvedAt = nowTs;
+                updatedObj.autoResolved = true;
+                if (item.entry) {
+                    updatedObj.question = item.entry.newQ;
+                    updatedObj.options = item.entry.newO;
+                    updatedObj.correctIndex = item.entry.newA;
+                    updatedObj.correctAnswer = item.entry.newO[item.entry.newA] || '';
+                }
+                if (typeof upsertReportInCaches === 'function') {
+                    upsertReportInCaches(updatedObj);
+                }
+                if (!wasAlreadyResolved && typeof reportsState !== 'undefined' && reportsState.counts) {
+                    if (typeof reportsState.counts.pending === 'number' && reportsState.counts.pending > 0) {
+                        reportsState.counts.pending--;
+                    }
+                    if (typeof reportsState.counts.resolved === 'number') {
+                        reportsState.counts.resolved++;
+                    }
                 }
             });
 
-            if (succeededItems.length > 0 && typeof refreshReportCounters === 'function') {
-                await refreshReportCounters();
+            if (typeof updateReportCounterBadges === 'function') {
+                updateReportCounterBadges();
             }
             if (typeof adminRenderReports === 'function') {
                 try { adminRenderReports(); } catch (e) { }
             }
 
-            if (failedErrors.length > 0 || lookupError) {
-                const firstErr = failedErrors[0] || lookupError;
+            if (failedErrors.length > 0) {
+                const firstErr = failedErrors[0];
                 const errMsg = firstErr?.message || firstErr?.code || 'Unknown error';
                 console.error('Auto-resolve report error:', firstErr);
                 if (window.showToast) {
-                    window.showToast(
-                        failedErrors.length > 0
-                            ? `Failed to auto-resolve ${failedErrors.length} report(s): ${errMsg}`
-                            : `Failed to check matching reports: ${errMsg}`,
-                        'error'
-                    );
+                    window.showToast(`Failed to resolve ${failedErrors.length} report(s): ${errMsg}`, 'error');
                 }
             }
 
@@ -25401,7 +25735,8 @@
                 const b = card.querySelector('[id^="btn_save_"]');
                 if (!b) return;
                 const idx = b.id.replace('btn_save_', '');
-                const it = window[`editRef_${idx}`];
+                const it = (window.__editorCardItems && window.__editorCardItems[idx]) || window[`editRef_${idx}`];
+                card.dataset.dirty = 'false';
                 if (it) window.__refreshPendingBadge(idx, it);
             });
 
@@ -25441,10 +25776,31 @@
             window.__applyingBatch = false;
             updatePendingBar();
 
+            // Update card status feedback if any direct-edited cards remain visible
+            if (failedDocs.length === 0) {
+                document.querySelectorAll('.result-card').forEach(card => {
+                    card.dataset.dirty = 'false';
+                    const key = card.dataset.cardKey;
+                    if (!key) return;
+                    const confirmBox = document.getElementById(`batch_confirm_${key}`);
+                    const confirmMsg = document.getElementById(`batch_confirm_msg_${key}`);
+                    if (confirmBox && confirmMsg && window.__editorCardItems && window.__editorCardItems[key]) {
+                        const it = window.__editorCardItems[key];
+                        const wasApplied = okEntries.some(e => e.qRef === it.qRef);
+                        if (wasApplied) {
+                            confirmBox.classList.add('show');
+                            confirmMsg.innerHTML = `<i class="ri-checkbox-circle-fill"></i> <span>Applied to database${resolved ? ' & report marked as resolved' : ''} ✓</span>`;
+                            const resolveWrap = document.getElementById(`resolve_rep_wrap_${key}`);
+                            if (resolveWrap) resolveWrap.style.display = 'none';
+                        }
+                    }
+                });
+            }
+
             if (window.showToast) {
                 if (failedDocs.length === 0) {
                     window.showToast(`Applied ${okEntries.length} changes across ${docIds.length} module(s)` +
-                        (resolved ? ` • ${resolved} report(s) auto-resolved` : ''), 'success');
+                        (resolved ? ` • ${resolved} report(s) marked resolved` : ''), 'success');
                 } else {
                     window.showToast(`Applied ${okEntries.length}. FAILED modules (still pending): ${failedDocs.join(', ')}`, 'error');
                 }
@@ -25461,7 +25817,11 @@
             });
             window.pendingEdits.clear();
             updatePendingBar();
-            if (typeof window.handleEditorSearch === 'function') window.handleEditorSearch();
+            if (window._editorDirectTarget && window._editorDirectTarget.item) {
+                window.openEditorQuestionDirect(window._editorDirectTarget.item, window._editorDirectTarget.reportContext);
+            } else if (typeof window.handleEditorSearch === 'function') {
+                window.handleEditorSearch();
+            }
         };
 
         window.addEventListener('beforeunload', (e) => {
@@ -25473,9 +25833,9 @@
 
         // The per-question button: validate, then STAGE (no network).
         window.saveEdits = function (index, docId) {
-            const item = window[`editRef_${index}`];
+            const item = (window.__editorCardItems && window.__editorCardItems[index]) || window[`editRef_${index}`];
             if (!item || !item.qRef) {
-                alert("Question reference not found. Please re-search and try again.");
+                alert("Question reference not found. Please re-open the question and try again.");
                 return;
             }
             const qInput = document.getElementById(`q_text_${index}`);
@@ -25539,11 +25899,39 @@
             qRef.o = newOptions;
             qRef.a = newAnswerIndex;
 
-            window.pendingEdits.set(key, { docId, qRef, originalSnapshot, newQ: newQText, newO: newOptions, newA: newAnswerIndex });
+            const reportCtx = (window.__editorCardReportCtx && window.__editorCardReportCtx[index]) || null;
+            const resolveCb = document.getElementById(`resolve_rep_cb_${index}`);
+            const openedFromReport = !!(reportCtx && reportCtx.reportIds && reportCtx.reportIds.length > 0) || !!(existing && existing.openedFromReport);
+            const resolveReportIds = (reportCtx && reportCtx.reportIds && reportCtx.reportIds.length > 0)
+                ? [...reportCtx.reportIds]
+                : (existing && existing.resolveReportIds ? existing.resolveReportIds : []);
+            let resolveReportOnApply = existing && typeof existing.resolveReportOnApply === 'boolean'
+                ? existing.resolveReportOnApply
+                : true;
+            if (reportCtx && typeof reportCtx.resolveChecked === 'boolean') {
+                resolveReportOnApply = reportCtx.resolveChecked;
+            } else if (resolveCb && existing) {
+                resolveReportOnApply = !!resolveCb.checked;
+            }
+
+            window.pendingEdits.set(key, {
+                docId,
+                qRef,
+                originalSnapshot,
+                newQ: newQText,
+                newO: newOptions,
+                newA: newAnswerIndex,
+                openedFromReport,
+                resolveReportIds,
+                resolveReportOnApply
+            });
+
+            const card = group.closest('.result-card');
+            if (card) card.dataset.dirty = 'false';
 
             window.__refreshPendingBadge(index, item);
             updatePendingBar();
-            if (window.showToast) window.showToast(`Staged — ${window.pendingEdits.size} pending`, 'success');
+            if (window.showToast) window.showToast(`Saved to batch — ${window.pendingEdits.size} pending`, 'success');
         };
 
         window.uploadImage = async function (event, index, docId) {
