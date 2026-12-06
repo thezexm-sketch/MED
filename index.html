@@ -4209,6 +4209,51 @@
             border-color: rgba(59, 130, 246, 0.4);
         }
 
+        /* Level-1 Practical Group Cards */
+        .practical-groups-row {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 24px;
+            flex-wrap: wrap;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .practical-group-card {
+            flex: 1 1 380px;
+            max-width: 520px;
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .practical-group-card:hover {
+            transform: translateY(-6px);
+        }
+
+        .practical-group-card.foundation-group-card:hover {
+            border-color: rgba(34, 197, 94, 0.7) !important;
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5), 0 0 28px rgba(34, 197, 94, 0.22) !important;
+        }
+
+        .practical-group-card.blood-group-card:hover {
+            border-color: rgba(239, 68, 68, 0.7) !important;
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5), 0 0 28px rgba(239, 68, 68, 0.22) !important;
+        }
+
+        @media (max-width: 768px) {
+            .practical-groups-row {
+                flex-direction: column;
+                gap: 16px;
+            }
+            .practical-group-card {
+                flex: 1 1 100%;
+                width: 100%;
+                max-width: 100%;
+            }
+        }
+
         .para-q-step-dot.done {
             background: rgba(16, 185, 129, 0.15);
             color: #34d399;
@@ -5818,7 +5863,8 @@
             touch-action: none;
         }
 
-        body.calculator-open #toggle-draw-btn-footer {
+        body.calculator-open #toggle-draw-btn-footer,
+        body.calculator-open #para-draw-btn {
             z-index: 1 !important;
         }
 
@@ -7140,7 +7186,9 @@
             </div>
         </div>
 
-        <div id="view-flashcards" class="view-section">
+        <div id="view-flashcards" class="view-section" style="position: relative;">
+            <canvas id="para-drawing-canvas"
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 99990; pointer-events: none; touch-action: none;"></canvas>
             <div id="flashcards-container"></div>
         </div>
 
@@ -7439,70 +7487,6 @@
             <canvas id="drawing-canvas"
                 style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 99990; pointer-events: none; touch-action: none;"></canvas>
 
-            <div id="drawing-toolbar" class="drawing-dock" style="display: none;">
-                <div class="drawing-dock-row dock-row-top">
-                    <div class="dock-subgroup dock-tools-group">
-                        <button type="button" class="dock-btn active tool-pen" id="tool-btn-pen"
-                            onclick="window.setDrawingTool('pen')" title="Pen (قلم)">
-                            <i class="ri-pencil-fill"></i>
-                            <span class="btn-indicator"></span>
-                        </button>
-                        <button type="button" class="dock-btn tool-highlighter" id="tool-btn-highlighter"
-                            onclick="window.setDrawingTool('highlighter')" title="Highlighter (تظليل شفاف)">
-                            <i class="ri-mark-pen-fill"></i>
-                            <span class="btn-indicator"></span>
-                        </button>
-                        <button type="button" class="dock-btn tool-eraser" id="tool-btn-eraser"
-                            onclick="window.setDrawingTool('eraser')" title="Eraser (ممحاة)">
-                            <i class="ri-eraser-fill"></i>
-                            <span class="btn-indicator"></span>
-                        </button>
-                    </div>
-
-                    <div class="dock-sep"></div>
-
-                    <div class="dock-subgroup dock-color-palette" id="dock-color-palette"></div>
-                </div>
-
-                <div class="dock-h-sep"></div>
-
-                <div class="drawing-dock-row dock-row-bottom">
-                    <div class="dock-subgroup dock-size-group">
-                        <div class="dock-size-pill" id="dock-size-pill">
-                            <button type="button" class="size-btn" id="size-btn-1"
-                                onclick="window.setDrawingSizeLevel(1)" title="Fine (رفيع)">
-                                <span class="size-dot" style="width: 4px; height: 4px;"></span>
-                            </button>
-                            <button type="button" class="size-btn active" id="size-btn-2"
-                                onclick="window.setDrawingSizeLevel(2)" title="Medium (متوسط)">
-                                <span class="size-dot" style="width: 7px; height: 7px;"></span>
-                            </button>
-                            <button type="button" class="size-btn" id="size-btn-3"
-                                onclick="window.setDrawingSizeLevel(3)" title="Thick (عريض)">
-                                <span class="size-dot" style="width: 10px; height: 10px;"></span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="dock-sep"></div>
-
-                    <div class="dock-subgroup dock-actions-group">
-                        <button type="button" class="dock-btn" id="dock-undo-btn" onclick="window.undoDrawingStroke()"
-                            title="Undo (تراجع)">
-                            <i class="ri-arrow-go-back-line"></i>
-                        </button>
-                        <button type="button" class="dock-btn" id="clear-draw-btn"
-                            onclick="window.clearQuizCanvasAction()" title="Clear All (مسح الكل)">
-                            <i class="ri-delete-bin-line"></i>
-                        </button>
-                        <button type="button" class="dock-btn dock-close-btn" onclick="toggleDrawMode(event)"
-                            title="Done (تم / إغلاق)">
-                            <i class="ri-check-line"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
             <div class="quiz-header" style="align-items: flex-start; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <button class="action-icon-btn" onclick="exitQuiz()" title="Back"
@@ -7641,9 +7625,9 @@
                     <iframe id="open-book-iframe" src="" allow="autoplay" frameborder="0"></iframe>
                 </div>
             </div>
-
-            <!-- Quiz Scientific / Floating Calculator (Unobtrusive & Responsive) -->
-            <div id="quiz-calculator" class="quiz-calculator-container" style="display: none;">
+        </div>
+        <!-- Quiz Scientific / Floating Calculator (Unobtrusive & Responsive) -->
+        <div id="quiz-calculator" class="quiz-calculator-container" style="display: none;">
                 <!-- Header (Draggable) -->
                 <div class="calc-header" id="quiz-calc-header" title="Drag anywhere (اسحب للتحريك في أي مكان)">
                     <div class="calc-header-title">
@@ -7775,6 +7759,68 @@
                 <span class="quiz-calc-pill-close" onclick="closeQuizCalculatorFromPill(event)" title="Close">
                     <i class="ri-close-line"></i>
                 </span>
+            </div>
+        <div id="drawing-toolbar" class="drawing-dock" style="display: none;">
+            <div class="drawing-dock-row dock-row-top">
+                <div class="dock-subgroup dock-tools-group">
+                    <button type="button" class="dock-btn active tool-pen" id="tool-btn-pen"
+                        onclick="window.setDrawingTool('pen')" title="Pen (قلم)">
+                        <i class="ri-pencil-fill"></i>
+                        <span class="btn-indicator"></span>
+                    </button>
+                    <button type="button" class="dock-btn tool-highlighter" id="tool-btn-highlighter"
+                        onclick="window.setDrawingTool('highlighter')" title="Highlighter (تظليل شفاف)">
+                        <i class="ri-mark-pen-fill"></i>
+                        <span class="btn-indicator"></span>
+                    </button>
+                    <button type="button" class="dock-btn tool-eraser" id="tool-btn-eraser"
+                        onclick="window.setDrawingTool('eraser')" title="Eraser (ممحاة)">
+                        <i class="ri-eraser-fill"></i>
+                        <span class="btn-indicator"></span>
+                    </button>
+                </div>
+
+                <div class="dock-sep"></div>
+
+                <div class="dock-subgroup dock-color-palette" id="dock-color-palette"></div>
+            </div>
+
+            <div class="dock-h-sep"></div>
+
+            <div class="drawing-dock-row dock-row-bottom">
+                <div class="dock-subgroup dock-size-group">
+                    <div class="dock-size-pill" id="dock-size-pill">
+                        <button type="button" class="size-btn" id="size-btn-1"
+                            onclick="window.setDrawingSizeLevel(1)" title="Fine (رفيع)">
+                            <span class="size-dot" style="width: 4px; height: 4px;"></span>
+                        </button>
+                        <button type="button" class="size-btn active" id="size-btn-2"
+                            onclick="window.setDrawingSizeLevel(2)" title="Medium (متوسط)">
+                            <span class="size-dot" style="width: 7px; height: 7px;"></span>
+                        </button>
+                        <button type="button" class="size-btn" id="size-btn-3"
+                            onclick="window.setDrawingSizeLevel(3)" title="Thick (عريض)">
+                            <span class="size-dot" style="width: 10px; height: 10px;"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dock-sep"></div>
+
+                <div class="dock-subgroup dock-actions-group">
+                    <button type="button" class="dock-btn" id="dock-undo-btn" onclick="window.undoDrawingStroke()"
+                        title="Undo (تراجع)">
+                        <i class="ri-arrow-go-back-line"></i>
+                    </button>
+                    <button type="button" class="dock-btn" id="clear-draw-btn"
+                        onclick="window.clearQuizCanvasAction()" title="Clear All (مسح الكل)">
+                        <i class="ri-delete-bin-line"></i>
+                    </button>
+                    <button type="button" class="dock-btn dock-close-btn" onclick="toggleDrawMode(event)"
+                        title="Done (تم / إغلاق)">
+                        <i class="ri-check-line"></i>
+                    </button>
+                </div>
             </div>
         </div>
         <div id="view-results" class="view-section">
@@ -10924,6 +10970,7 @@
                 }
                 AppState.year = year;
                 window.currentPracticalYear = year;
+                window.practicalGroupOpen = null;
                 localStorage.setItem('medStorm_year', year);
                 window.isPendingGoogleYearChoice = false;
 
@@ -10955,6 +11002,7 @@
             if (!window.currentUserId) return;
             AppState.year = newYear;
             window.currentPracticalYear = newYear;
+            window.practicalGroupOpen = null;
             localStorage.setItem('medStorm_year', newYear);
             const allowedModules = newYear === '2' ?
                 ['Endocrine', 'Genital', 'Urinary', 'EGU', 'GIT', 'CNS', 'Communication Step 2', 'Professionalism'] :
@@ -12695,6 +12743,14 @@
             if (drawCanvas) {
                 const drawCtx = drawCanvas.getContext('2d');
                 drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+            }
+            if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
+            if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof toggleDrawMode === 'function') {
+                toggleDrawMode();
+            }
+            if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
+            if (mode !== 'flashcards') {
+                window.practicalGroupOpen = null;
             }
 
             if (SessionStartTime) endSession();
@@ -15753,8 +15809,10 @@
         function updateFullscreenIcons(iconClass) {
             const iconMain = document.getElementById('fullscreen-icon');
             const iconQuiz = document.getElementById('fullscreen-icon-quiz');
+            const iconPara = document.getElementById('fullscreen-icon-para');
             if (iconMain) iconMain.className = iconClass;
             if (iconQuiz) iconQuiz.className = iconClass;
+            if (iconPara) iconPara.className = iconClass;
         }
 
         document.addEventListener('fullscreenchange', () => {
@@ -18325,8 +18383,10 @@
         }
         window.loadBloodBioSpotsFromDB = loadBloodBioSpotsFromDB;
 
+        window.practicalGroupOpen = window.practicalGroupOpen || null;
         window.setPracticalYear = function (year) {
             window.currentPracticalYear = String(year);
+            window.practicalGroupOpen = null;
             _fcShowCover();
         };
 
@@ -18641,119 +18701,195 @@
                     });
                 }
 
+                const foundGroupTotalSpots = foundPhysioSpotsCount + foundHistoSpotsCount + foundBioSpotsCount + foundAnatomySpotsCount;
+                const foundGroupTotalQs = foundPhysioTotalQs + foundHistoTotalQs + foundBioTotalQs + foundAnatomyTotalQs;
+                const bloodGroupTotalSpots = bloodBioSpotsCount + bloodPhysioSpotsCount + bloodHistoSpotsCount;
+                const bloodGroupTotalQs = bloodBioTotalQs + bloodPhysioTotalQs + bloodHistoTotalQs;
+                const openGroup = window.practicalGroupOpen;
+
+                if (openGroup !== 'foundation' && openGroup !== 'blood') {
+                    container.innerHTML = `
+                        <div style="text-align: center; margin-bottom: 2rem;">
+                            <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 1st Year Practical Exams</h2>
+                            <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
+                        </div>
+
+                        <div class="practical-groups-row">
+                            <!-- Level 1 Foundation Group Card -->
+                            <div class="egu-big-card practical-group-card foundation-group-card" onclick="window.practicalGroupOpen = 'foundation'; renderFlashcards();" style="background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 24px; padding: 28px 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; justify-content: space-between; gap: 22px;">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #22c55e, #15803d); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; box-shadow: 0 8px 22px rgba(34, 197, 94, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">🩺</div>
+                                    <div>
+                                        <h3 style="font-size: 1.55rem; font-weight: 800; color: #f8fafc; margin: 0 0 6px 0;">🩺 Foundation Practical</h3>
+                                        <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.76rem; letter-spacing: 0.5px;">FOUNDATION MODULE</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                                        <i class="ri-stack-line" style="color: var(--accent);"></i> 4 Subjects
+                                    </span>
+                                    <span style="background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem;">
+                                        ${foundGroupTotalSpots} spots • ${foundGroupTotalQs} Qs
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Level 1 Blood Group Card -->
+                            <div class="egu-big-card practical-group-card blood-group-card" onclick="window.practicalGroupOpen = 'blood'; renderFlashcards();" style="background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(239, 68, 68, 0.35); border-radius: 24px; padding: 28px 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; justify-content: space-between; gap: 22px;">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #ef4444, #b91c1c); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">🩸</div>
+                                    <div>
+                                        <h3 style="font-size: 1.55rem; font-weight: 800; color: #f8fafc; margin: 0 0 6px 0;">🩸 Blood Practical</h3>
+                                        <span style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.76rem; letter-spacing: 0.5px;">BLOOD MODULE</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                                        <i class="ri-stack-line" style="color: var(--accent);"></i> 3 Subjects
+                                    </span>
+                                    <span style="background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem;">
+                                        ${bloodGroupTotalSpots} spots • ${bloodGroupTotalQs} Qs
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (openGroup === 'foundation') {
+                    container.innerHTML = `
+                        <div style="text-align: center; margin-bottom: 1.5rem;">
+                            <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 1st Year Practical Exams</h2>
+                            <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
+                        </div>
+                        <div style="width: 100%; max-width: 1520px; margin: 0 auto 1rem auto; display: flex; align-items: center;">
+                            <button type="button" class="action-icon-btn" onclick="window.practicalGroupOpen = null; renderFlashcards();" title="All Practicals" aria-label="All Practicals" style="width: 40px; height: 40px; font-size: 1.15rem; flex: 0 0 auto;">
+                                <i class="ri-arrow-left-line"></i>
+                            </button>
+                        </div>
+
+                        <!-- Foundation Big Card Container -->
+                        <div class="egu-big-card foundation-big-card" style="width: 100%; max-width: 1520px; margin: 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
+                            <!-- Foundation Big Card Header -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-left: 8px; padding-right: 8px;">
+                                <div style="display: flex; align-items: center; gap: 14px;">
+                                    <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 8px 22px rgba(34, 197, 94, 0.35); border: 1px solid rgba(255, 255, 255, 0.15);">🩺</div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                            <h3 style="font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0;">🩺 Foundation Practical</h3>
+                                            <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;">FOUNDATION MODULE</span>
+                                        </div>
+                                        <p style="color: var(--text-gray); font-size: 0.92rem; margin: 4px 0 0 0;"></p>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                                        <i class="ri-stack-line" style="color: var(--accent);"></i> 4 Subjects
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Cards Flex Row Inside Big Foundation -->
+                            <div style="display: flex; justify-content: center; align-items: stretch; gap: 24px; flex-wrap: wrap; width: 100%; margin: 0 auto; padding: 10px 0;">
+                                <!-- PHYSIO Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${foundPhysioSpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetFoundPhysioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('found_physio')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1d0c 0%, #150e05 100%); border: 1.5px solid #f59e0b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(245, 158, 11, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">${foundPhysioSpotsCount > 0 ? `${foundPhysioSpotsCount} spots • ${foundPhysioTotalQs} Qs` : '⚡ Physiology'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">⚡</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">⚡ PHYSIO Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Physiology Stations</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('found_physio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);">
+                                        <i class="ri-play-fill"></i> Start PHYSIO Practical
+                                    </button>
+                                </div>
+
+                                <!-- HISTO Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${foundHistoSpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetFoundHistoSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('found_histo')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1120 0%, #170912 100%); border: 1.5px solid #ec4899; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(236, 72, 153, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4);">${foundHistoSpotsCount > 0 ? `${foundHistoSpotsCount} spots • ${foundHistoTotalQs} Qs` : '🔬 Histology'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🔬</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🔬 HISTO Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Histology Spots &amp; Slides</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('found_histo')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4);">
+                                        <i class="ri-play-fill"></i> Start HISTO Practical
+                                    </button>
+                                </div>
+
+                                <!-- BIO Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${foundBioSpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetFoundBioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('found_bio')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #0c2333 0%, #06131c 100%); border: 1.5px solid #0ea5e9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(14, 165, 233, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">${foundBioSpotsCount > 0 ? `${foundBioSpotsCount} spots • ${foundBioTotalQs} Qs` : '🧪 Biochemistry'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🧪</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🧪 BIO Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Biochemistry Spots</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('found_bio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);">
+                                        <i class="ri-play-fill"></i> Start Practical Session
+                                    </button>
+                                </div>
+
+                                <!-- ANATOMY Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${foundAnatomySpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetFoundAnatomySpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('found_anatomy')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #241432 0%, #130a1c 100%); border: 1.5px solid #a855f7; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(168, 85, 247, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">${foundAnatomySpotsCount > 0 ? `${foundAnatomySpotsCount} spots • ${foundAnatomyTotalQs} Qs` : '🦴 Anatomy'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🦴</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🦴 ANATOMY Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Anatomy &amp; Bones</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('found_anatomy')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);">
+                                        <i class="ri-play-fill"></i> Start ANATOMY Practical
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
                 container.innerHTML = `
-                    <div style="text-align: center; margin-bottom: 2rem;">
+                    <div style="text-align: center; margin-bottom: 1.5rem;">
                         <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 1st Year Practical Exams</h2>
                         <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
                     </div>
-
-                    <!-- Foundation Big Card Container -->
-                    <div class="egu-big-card foundation-big-card" style="width: 100%; max-width: 1520px; margin: 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
-                        <!-- Foundation Big Card Header -->
-                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-left: 8px; padding-right: 8px;">
-                            <div style="display: flex; align-items: center; gap: 14px;">
-                                <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 8px 22px rgba(34, 197, 94, 0.35); border: 1px solid rgba(255, 255, 255, 0.15);">🩺</div>
-                                <div>
-                                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                        <h3 style="font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0;">🩺 Foundation Practical</h3>
-                                        <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;">FOUNDATION MODULE</span>
-                                    </div>
-                                    <p style="color: var(--text-gray); font-size: 0.92rem; margin: 4px 0 0 0;"></p>
-                                </div>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
-                                    <i class="ri-stack-line" style="color: var(--accent);"></i> 4 Subjects
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Cards Flex Row Inside Big Foundation -->
-                        <div style="display: flex; justify-content: center; align-items: stretch; gap: 24px; flex-wrap: wrap; width: 100%; margin: 0 auto; padding: 10px 0;">
-                            <!-- PHYSIO Card -->
-                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${foundPhysioSpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetFoundPhysioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('found_physio')">
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1d0c 0%, #150e05 100%); border: 1.5px solid #f59e0b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(245, 158, 11, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">${foundPhysioSpotsCount > 0 ? `${foundPhysioSpotsCount} spots • ${foundPhysioTotalQs} Qs` : '⚡ Physiology'}</div>
-                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">⚡</div>
-                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">⚡ PHYSIO Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Physiology Stations</div>
-                                    </div>
-                                </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('found_physio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);">
-                                    <i class="ri-play-fill"></i> Start PHYSIO Practical
-                                </button>
-                            </div>
-
-                            <!-- HISTO Card -->
-                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${foundHistoSpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetFoundHistoSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('found_histo')">
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1120 0%, #170912 100%); border: 1.5px solid #ec4899; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(236, 72, 153, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4);">${foundHistoSpotsCount > 0 ? `${foundHistoSpotsCount} spots • ${foundHistoTotalQs} Qs` : '🔬 Histology'}</div>
-                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🔬</div>
-                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🔬 HISTO Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Histology Spots &amp; Slides</div>
-                                    </div>
-                                </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('found_histo')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4);">
-                                    <i class="ri-play-fill"></i> Start HISTO Practical
-                                </button>
-                            </div>
-
-                            <!-- BIO Card -->
-                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${foundBioSpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetFoundBioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('found_bio')">
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #0c2333 0%, #06131c 100%); border: 1.5px solid #0ea5e9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(14, 165, 233, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">${foundBioSpotsCount > 0 ? `${foundBioSpotsCount} spots • ${foundBioTotalQs} Qs` : '🧪 Biochemistry'}</div>
-                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🧪</div>
-                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🧪 BIO Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Biochemistry Spots</div>
-                                    </div>
-                                </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('found_bio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);">
-                                    <i class="ri-play-fill"></i> Start Practical Session
-                                </button>
-                            </div>
-
-                            <!-- ANATOMY Card -->
-                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${foundAnatomySpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetFoundAnatomySpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('found_anatomy')">
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #241432 0%, #130a1c 100%); border: 1.5px solid #a855f7; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(168, 85, 247, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">${foundAnatomySpotsCount > 0 ? `${foundAnatomySpotsCount} spots • ${foundAnatomyTotalQs} Qs` : '🦴 Anatomy'}</div>
-                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🦴</div>
-                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🦴 ANATOMY Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Foundation Anatomy &amp; Bones</div>
-                                    </div>
-                                </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('found_anatomy')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);">
-                                    <i class="ri-play-fill"></i> Start ANATOMY Practical
-                                </button>
-                            </div>
-                        </div>
+                    <div style="width: 100%; max-width: 1520px; margin: 0 auto 1rem auto; display: flex; align-items: center;">
+                        <button type="button" class="action-icon-btn" onclick="window.practicalGroupOpen = null; renderFlashcards();" title="All Practicals" aria-label="All Practicals" style="width: 40px; height: 40px; font-size: 1.15rem; flex: 0 0 auto;">
+                            <i class="ri-arrow-left-line"></i>
+                        </button>
                     </div>
 
                     <!-- Blood Big Card Container -->
-                    <div class="egu-big-card blood-big-card" style="width: 100%; max-width: 1520px; margin: 28px auto 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(239, 68, 68, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
+                    <div class="egu-big-card blood-big-card" style="width: 100%; max-width: 1520px; margin: 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(239, 68, 68, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
                         <!-- Blood Big Card Header -->
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-left: 8px; padding-right: 8px;">
                             <div style="display: flex; align-items: center; gap: 14px;">
@@ -19684,6 +19820,11 @@
         function exitParaSpotsSession() {
             if (simTimerInterval) { clearInterval(simTimerInterval); simTimerInterval = null; }
             _saveParaProgress();
+            if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
+            if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof toggleDrawMode === 'function') {
+                toggleDrawMode();
+            }
+            if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
             document.body.classList.remove('focus-mode');
             const fcView = document.getElementById('view-flashcards');
             if (fcView) fcView.classList.remove('in-session');
@@ -19694,6 +19835,7 @@
         function restartParaSpotsSession() {
             if (simTimerInterval) { clearInterval(simTimerInterval); simTimerInterval = null; }
             if (!confirm("Reshuffle spots and start new session?")) return;
+            if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
             startPracticalSession(paraSessionState.type || 'parasitology', true);
         }
         window.restartParaSpotsSession = restartParaSpotsSession;
@@ -19914,6 +20056,15 @@
                                 <button class="action-icon-btn" onclick="restartParaSpotsSession()" title="Reshuffle & Restart" style="width:34px; height:34px;">
                                     <i class="ri-refresh-line"></i>
                                 </button>
+                                <button class="action-icon-btn" id="para-draw-btn" onclick="toggleDrawMode(event)" title="Draw & Notes" style="width:34px; height:34px; position:relative;${typeof isDrawingMode !== 'undefined' && isDrawingMode ? ' color:var(--primary-red); border-color:var(--primary-red); background:rgba(239,68,68,0.15); z-index:99995;' : ''}">
+                                    <i class="ri-pen-nib-line"></i>
+                                </button>
+                                <button class="action-icon-btn${window.isQuizCalculatorActive && window.isQuizCalculatorActive() ? ' active' : ''}" id="para-calc-btn" onclick="toggleQuizCalculator()" title="Calculator (آلة حاسبة)" style="width:34px; height:34px;">
+                                    <i class="ri-calculator-line"></i>
+                                </button>
+                                <button class="action-icon-btn" onclick="window.toggleFullScreen()" title="Full Screen" style="width:34px; height:34px;">
+                                    <i class="${document.fullscreenElement ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'}" id="fullscreen-icon-para"></i>
+                                </button>
                             </div>
                         </div>
 
@@ -20015,6 +20166,9 @@
                 if (isSim) {
                     _startSimulationTimer();
                 }
+                if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof resizeCanvas === 'function') {
+                    requestAnimationFrame(() => resizeCanvas());
+                }
             } catch (err) {
                 console.error("Error in _renderParaSessionView:", err);
             }
@@ -20040,6 +20194,9 @@
                 btnShow.style.borderColor = 'rgba(16,185,129,0.3)';
                 btnShow.style.color = 'var(--primary-green)';
             }
+            if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof resizeCanvas === 'function') {
+                requestAnimationFrame(() => resizeCanvas());
+            }
         }
         window.paraShowAnswer = paraShowAnswer;
 
@@ -20049,6 +20206,7 @@
             if (paraSessionState.qIdx < currentSpot.questions.length - 1) {
                 paraSessionState.qIdx++;
                 paraSessionState.showAnswer = false;
+                if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
                 _saveParaProgress();
                 _renderParaSessionView();
             } else {
@@ -20062,6 +20220,7 @@
                 paraSessionState.spotIdx++;
                 paraSessionState.qIdx = 0;
                 paraSessionState.showAnswer = false;
+                if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
                 _saveParaProgress();
                 _renderParaSessionView();
             } else {
@@ -20074,6 +20233,7 @@
             if (paraSessionState.qIdx > 0) {
                 paraSessionState.qIdx--;
                 paraSessionState.showAnswer = false;
+                if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
                 _saveParaProgress();
                 _renderParaSessionView();
             } else if (paraSessionState.spotIdx > 0) {
@@ -20081,6 +20241,7 @@
                 const prevSpot = paraSessionState.spots[paraSessionState.spotIdx];
                 paraSessionState.qIdx = prevSpot && prevSpot.questions ? prevSpot.questions.length - 1 : 0;
                 paraSessionState.showAnswer = false;
+                if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
                 _saveParaProgress();
                 _renderParaSessionView();
             }
@@ -20092,6 +20253,7 @@
             if (!currentSpot || targetIdx < 0 || targetIdx >= currentSpot.questions.length) return;
             paraSessionState.qIdx = targetIdx;
             paraSessionState.showAnswer = false;
+            if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
             _saveParaProgress();
             _renderParaSessionView();
         }
@@ -20099,6 +20261,11 @@
 
         function paraFinishSession() {
             if (simTimerInterval) { clearInterval(simTimerInterval); simTimerInterval = null; }
+            if (typeof clearParaDrawingCanvas === 'function') clearParaDrawingCanvas();
+            if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof toggleDrawMode === 'function') {
+                toggleDrawMode();
+            }
+            if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
             let key = paraSessionState.storageKey;
             if (!key) {
                 if (paraSessionState.type === 'microbiology') key = 'medStorm_micro_progress';
@@ -20696,9 +20863,32 @@
                 msgsDiv.scrollTop = msgsDiv.scrollHeight;
             }
         }
-        const canvas = document.getElementById('drawing-canvas');
-        const ctx = canvas ? canvas.getContext('2d') : null;
+        const quizCanvas = document.getElementById('drawing-canvas');
+        const paraCanvas = document.getElementById('para-drawing-canvas');
         const drawingToolbar = document.getElementById('drawing-toolbar');
+
+        function isParaDrawingActive() {
+            const fcView = document.getElementById('view-flashcards');
+            return Boolean(fcView && fcView.classList.contains('active') && document.getElementById('para-session-wrap'));
+        }
+
+        function getActiveCanvas() {
+            return isParaDrawingActive() ? paraCanvas : quizCanvas;
+        }
+
+        function getActiveCtx() {
+            const active = getActiveCanvas();
+            return active ? active.getContext('2d') : null;
+        }
+
+        function clearParaDrawingCanvas() {
+            undoStack = [];
+            if (paraCanvas) {
+                const pCtx = paraCanvas.getContext('2d');
+                if (pCtx) pCtx.clearRect(0, 0, paraCanvas.width || 300, paraCanvas.height || 150);
+            }
+        }
+        window.clearParaDrawingCanvas = clearParaDrawingCanvas;
 
         let isDrawingMode = false;
         let isDrawing = false;
@@ -20795,15 +20985,19 @@
         };
 
         function pushUndoState() {
-            if (!canvas || !ctx) return;
+            const activeCanvas = getActiveCanvas();
+            const activeCtx = getActiveCtx();
+            if (!activeCanvas || !activeCtx) return;
             if (undoStack.length >= MAX_UNDO_STACK) undoStack.shift();
-            undoStack.push(canvas.toDataURL());
+            undoStack.push(activeCanvas.toDataURL());
         }
 
         window.undoDrawingStroke = function () {
-            if (!canvas || !ctx) return;
+            const activeCanvas = getActiveCanvas();
+            const activeCtx = getActiveCtx();
+            if (!activeCanvas || !activeCtx) return;
             if (undoStack.length === 0) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                activeCtx.clearRect(0, 0, activeCanvas.width, activeCanvas.height);
                 saveCurrentDrawing();
                 return;
             }
@@ -20811,68 +21005,77 @@
             const img = new Image();
             img.onload = function () {
                 const dpr = window.devicePixelRatio || 1;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0, img.width / dpr, img.height / dpr);
+                activeCtx.clearRect(0, 0, activeCanvas.width, activeCanvas.height);
+                activeCtx.drawImage(img, 0, 0, img.width / dpr, img.height / dpr);
                 saveCurrentDrawing();
             };
             img.src = previousState;
         };
 
         window.clearQuizCanvasAction = function () {
-            if (!canvas || !ctx) return;
+            const activeCanvas = getActiveCanvas();
+            const activeCtx = getActiveCtx();
+            if (!activeCanvas || !activeCtx) return;
             pushUndoState();
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            activeCtx.clearRect(0, 0, activeCanvas.width, activeCanvas.height);
             saveCurrentDrawing();
         };
 
         function saveCurrentDrawing() {
-            if (!canvas || !ctx) return;
+            if (isParaDrawingActive()) return;
+            if (!quizCanvas) return;
             if (!Session.drawings) Session.drawings = {};
-            Session.drawings[Session.index] = canvas.toDataURL();
+            Session.drawings[Session.index] = quizCanvas.toDataURL();
             if (typeof saveInProgressExamLocal === 'function') saveInProgressExamLocal(true);
         }
 
         function loadCurrentDrawing() {
-            if (!canvas || !ctx) return;
+            const qCtx = quizCanvas ? quizCanvas.getContext('2d') : null;
+            if (!quizCanvas || !qCtx) return;
             undoStack = [];
             resizeCanvas();
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            qCtx.clearRect(0, 0, quizCanvas.width, quizCanvas.height);
             if (Session.drawings && Session.drawings[Session.index]) {
                 const img = new Image();
                 img.onload = function () {
                     const dpr = window.devicePixelRatio || 1;
-                    ctx.drawImage(img, 0, 0, img.width / dpr, img.height / dpr);
+                    qCtx.drawImage(img, 0, 0, img.width / dpr, img.height / dpr);
                 };
                 img.src = Session.drawings[Session.index];
             }
         }
 
         function resizeCanvas() {
-            if (!canvas || !ctx) return;
+            const activeCanvas = getActiveCanvas();
+            const activeCtx = getActiveCtx();
+            if (!activeCanvas || !activeCtx) return;
             const dpr = window.devicePixelRatio || 1;
-            const quizView = document.getElementById('view-quiz') || document.body;
-            const width = quizView.clientWidth || window.innerWidth;
-            const height = quizView.clientHeight || window.innerHeight;
+            const paraActive = isParaDrawingActive();
+            const targetView = (paraActive ? document.getElementById('view-flashcards') : document.getElementById('view-quiz')) || document.body;
+            const width = targetView.clientWidth || window.innerWidth;
+            const height = paraActive
+                ? Math.max(targetView.clientHeight || 0, targetView.scrollHeight || 0, window.innerHeight)
+                : (targetView.clientHeight || window.innerHeight);
 
             let tempCanvas = null;
-            if (canvas.width > 0 && canvas.height > 0) {
+            if (activeCanvas.width > 0 && activeCanvas.height > 0) {
                 tempCanvas = document.createElement('canvas');
-                tempCanvas.width = canvas.width;
-                tempCanvas.height = canvas.height;
+                tempCanvas.width = activeCanvas.width;
+                tempCanvas.height = activeCanvas.height;
                 const tempCtx = tempCanvas.getContext('2d');
-                if (tempCtx) tempCtx.drawImage(canvas, 0, 0);
+                if (tempCtx) tempCtx.drawImage(activeCanvas, 0, 0);
             }
 
-            canvas.width = Math.round(width * dpr);
-            canvas.height = Math.round(height * dpr);
-            canvas.style.width = width + 'px';
-            canvas.style.height = height + 'px';
+            activeCanvas.width = Math.round(width * dpr);
+            activeCanvas.height = Math.round(height * dpr);
+            activeCanvas.style.width = width + 'px';
+            activeCanvas.style.height = height + 'px';
 
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.scale(dpr, dpr);
+            activeCtx.setTransform(1, 0, 0, 1, 0, 0);
+            activeCtx.scale(dpr, dpr);
 
             if (tempCanvas) {
-                ctx.drawImage(tempCanvas, 0, 0, tempCanvas.width / dpr, tempCanvas.height / dpr);
+                activeCtx.drawImage(tempCanvas, 0, 0, tempCanvas.width / dpr, tempCanvas.height / dpr);
             }
         }
 
@@ -20880,13 +21083,17 @@
             if (e && e.stopPropagation) e.stopPropagation();
             isDrawingMode = !isDrawingMode;
             const footerBtn = document.getElementById('toggle-draw-btn-footer');
+            const paraBtn = document.getElementById('para-draw-btn');
+            const activeCanvas = getActiveCanvas();
 
             if (isDrawingMode) {
                 resizeCanvas();
                 renderColorPalette();
-                if (canvas) {
-                    canvas.style.pointerEvents = 'auto';
-                    canvas.style.touchAction = 'none';
+                if (quizCanvas) quizCanvas.style.pointerEvents = 'none';
+                if (paraCanvas) paraCanvas.style.pointerEvents = 'none';
+                if (activeCanvas) {
+                    activeCanvas.style.pointerEvents = 'auto';
+                    activeCanvas.style.touchAction = 'none';
                 }
                 if (drawingToolbar) {
                     drawingToolbar.style.display = 'flex';
@@ -20894,28 +21101,31 @@
                         drawingToolbar.classList.add('is-active');
                     });
                 }
-                if (footerBtn) {
-                    footerBtn.style.color = 'var(--primary-red)';
-                    footerBtn.style.borderColor = 'var(--primary-red)';
-                    footerBtn.style.background = 'rgba(239, 68, 68, 0.15)';
-                    footerBtn.style.zIndex = '99995';
-                }
+                [footerBtn, paraBtn].forEach(btn => {
+                    if (btn) {
+                        btn.style.color = 'var(--primary-red)';
+                        btn.style.borderColor = 'var(--primary-red)';
+                        btn.style.background = 'rgba(239, 68, 68, 0.15)';
+                        btn.style.zIndex = '99995';
+                    }
+                });
             } else {
-                if (canvas) {
-                    canvas.style.pointerEvents = 'none';
-                }
+                if (quizCanvas) quizCanvas.style.pointerEvents = 'none';
+                if (paraCanvas) paraCanvas.style.pointerEvents = 'none';
                 if (drawingToolbar) {
                     drawingToolbar.classList.remove('is-active');
                     setTimeout(() => {
                         if (!isDrawingMode && drawingToolbar) drawingToolbar.style.display = 'none';
                     }, 300);
                 }
-                if (footerBtn) {
-                    footerBtn.style.color = '';
-                    footerBtn.style.borderColor = '';
-                    footerBtn.style.background = '';
-                    footerBtn.style.zIndex = '';
-                }
+                [footerBtn, paraBtn].forEach(btn => {
+                    if (btn) {
+                        btn.style.color = '';
+                        btn.style.borderColor = '';
+                        btn.style.background = '';
+                        btn.style.zIndex = '';
+                    }
+                });
             }
         }
 
@@ -20931,7 +21141,8 @@
                 clientX = e.clientX;
                 clientY = e.clientY;
             }
-            const rect = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+            const activeCanvas = getActiveCanvas();
+            const rect = activeCanvas ? activeCanvas.getBoundingClientRect() : { left: 0, top: 0 };
             return {
                 x: clientX - (rect ? rect.left : 0),
                 y: clientY - (rect ? rect.top : 0)
@@ -20939,76 +21150,83 @@
         }
 
         function captureSnapshot() {
-            if (!canvas) return;
-            offscreenCanvas.width = canvas.width;
-            offscreenCanvas.height = canvas.height;
+            const activeCanvas = getActiveCanvas();
+            if (!activeCanvas) return;
+            offscreenCanvas.width = activeCanvas.width;
+            offscreenCanvas.height = activeCanvas.height;
             offscreenCtx.clearRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
-            offscreenCtx.drawImage(canvas, 0, 0);
+            offscreenCtx.drawImage(activeCanvas, 0, 0);
         }
 
         function restoreSnapshot() {
-            if (!canvas || !ctx) return;
-            ctx.save();
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(offscreenCanvas, 0, 0);
-            ctx.restore();
+            const activeCanvas = getActiveCanvas();
+            const activeCtx = getActiveCtx();
+            if (!activeCanvas || !activeCtx) return;
+            activeCtx.save();
+            activeCtx.setTransform(1, 0, 0, 1, 0, 0);
+            activeCtx.clearRect(0, 0, activeCanvas.width, activeCanvas.height);
+            activeCtx.drawImage(offscreenCanvas, 0, 0);
+            activeCtx.restore();
         }
 
         function renderCurrentStroke() {
-            if (!ctx || currentStrokePoints.length === 0) return;
+            const activeCtx = getActiveCtx();
+            if (!activeCtx || currentStrokePoints.length === 0) return;
             restoreSnapshot();
 
-            ctx.save();
+            activeCtx.save();
             const size = getActiveLineWidth();
-            ctx.lineWidth = size;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
+            activeCtx.lineWidth = size;
+            activeCtx.lineCap = 'round';
+            activeCtx.lineJoin = 'round';
 
             if (currentTool === 'eraser') {
-                ctx.globalCompositeOperation = 'destination-out';
-                ctx.globalAlpha = 1.0;
-                ctx.strokeStyle = 'rgba(0,0,0,1)';
+                activeCtx.globalCompositeOperation = 'destination-out';
+                activeCtx.globalAlpha = 1.0;
+                activeCtx.strokeStyle = 'rgba(0,0,0,1)';
             } else if (currentTool === 'highlighter') {
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.globalAlpha = 0.35;
-                ctx.strokeStyle = currentHighlighterColor || '#FFE600';
+                activeCtx.globalCompositeOperation = 'source-over';
+                activeCtx.globalAlpha = 0.35;
+                activeCtx.strokeStyle = currentHighlighterColor || '#FFE600';
             } else {
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.globalAlpha = 1.0;
-                ctx.strokeStyle = currentDrawColor || '#EF4444';
+                activeCtx.globalCompositeOperation = 'source-over';
+                activeCtx.globalAlpha = 1.0;
+                activeCtx.strokeStyle = currentDrawColor || '#EF4444';
             }
 
-            ctx.beginPath();
-            ctx.moveTo(currentStrokePoints[0].x, currentStrokePoints[0].y);
+            activeCtx.beginPath();
+            activeCtx.moveTo(currentStrokePoints[0].x, currentStrokePoints[0].y);
 
             if (currentStrokePoints.length === 1) {
-                ctx.lineTo(currentStrokePoints[0].x, currentStrokePoints[0].y);
+                activeCtx.lineTo(currentStrokePoints[0].x, currentStrokePoints[0].y);
             } else if (currentStrokePoints.length === 2) {
-                ctx.lineTo(currentStrokePoints[1].x, currentStrokePoints[1].y);
+                activeCtx.lineTo(currentStrokePoints[1].x, currentStrokePoints[1].y);
             } else {
                 for (let i = 1; i < currentStrokePoints.length - 1; i++) {
                     const xc = (currentStrokePoints[i].x + currentStrokePoints[i + 1].x) / 2;
                     const yc = (currentStrokePoints[i].y + currentStrokePoints[i + 1].y) / 2;
-                    ctx.quadraticCurveTo(currentStrokePoints[i].x, currentStrokePoints[i].y, xc, yc);
+                    activeCtx.quadraticCurveTo(currentStrokePoints[i].x, currentStrokePoints[i].y, xc, yc);
                 }
                 const last = currentStrokePoints[currentStrokePoints.length - 1];
-                ctx.lineTo(last.x, last.y);
+                activeCtx.lineTo(last.x, last.y);
             }
 
-            ctx.stroke();
-            ctx.restore();
+            activeCtx.stroke();
+            activeCtx.restore();
         }
 
         function startPosition(e) {
-            if (!isDrawingMode || !ctx) return;
-            const footerPenBtn = document.getElementById('toggle-draw-btn-footer');
-            if (footerPenBtn) {
-                const rect = footerPenBtn.getBoundingClientRect();
-                const touch = (e.touches && e.touches[0]) || e;
-                if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
-                    toggleDrawMode(e);
-                    return;
+            const activeCtx = getActiveCtx();
+            if (!isDrawingMode || !activeCtx) return;
+            const toggleBtns = [document.getElementById('toggle-draw-btn-footer'), document.getElementById('para-draw-btn')];
+            const touch = (e.touches && e.touches[0]) || e;
+            for (const btn of toggleBtns) {
+                if (btn) {
+                    const rect = btn.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0 && touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                        toggleDrawMode(e);
+                        return;
+                    }
                 }
             }
             if (e.target && e.target.closest('#drawing-toolbar, #quiz-calculator, #quiz-calc-pill')) {
@@ -21024,7 +21242,8 @@
         }
 
         function draw(e) {
-            if (!isDrawing || !isDrawingMode || !ctx) return;
+            const activeCtx = getActiveCtx();
+            if (!isDrawing || !isDrawingMode || !activeCtx) return;
             if (e.cancelable) e.preventDefault();
             const pos = getPos(e);
             currentStrokePoints.push(pos);
@@ -21035,28 +21254,32 @@
             if (!isDrawing) return;
             isDrawing = false;
             currentStrokePoints = [];
-            if (ctx) ctx.beginPath();
+            const activeCtx = getActiveCtx();
+            if (activeCtx) activeCtx.beginPath();
             saveCurrentDrawing();
         }
 
-        if (canvas) {
+        function attachDrawingCanvasEvents(targetCanvas) {
+            if (!targetCanvas) return;
             if (window.PointerEvent) {
-                canvas.addEventListener('pointerdown', startPosition, { passive: false });
-                canvas.addEventListener('pointermove', draw, { passive: false });
-                canvas.addEventListener('pointerup', endPosition, { passive: false });
-                canvas.addEventListener('pointercancel', endPosition, { passive: false });
-                canvas.addEventListener('pointerleave', endPosition, { passive: false });
+                targetCanvas.addEventListener('pointerdown', startPosition, { passive: false });
+                targetCanvas.addEventListener('pointermove', draw, { passive: false });
+                targetCanvas.addEventListener('pointerup', endPosition, { passive: false });
+                targetCanvas.addEventListener('pointercancel', endPosition, { passive: false });
+                targetCanvas.addEventListener('pointerleave', endPosition, { passive: false });
             } else {
-                canvas.addEventListener('mousedown', startPosition);
-                canvas.addEventListener('mousemove', draw);
-                canvas.addEventListener('mouseup', endPosition);
-                canvas.addEventListener('mouseleave', endPosition);
-                canvas.addEventListener('touchstart', startPosition, { passive: false });
-                canvas.addEventListener('touchmove', draw, { passive: false });
-                canvas.addEventListener('touchend', endPosition, { passive: false });
-                canvas.addEventListener('touchcancel', endPosition, { passive: false });
+                targetCanvas.addEventListener('mousedown', startPosition);
+                targetCanvas.addEventListener('mousemove', draw);
+                targetCanvas.addEventListener('mouseup', endPosition);
+                targetCanvas.addEventListener('mouseleave', endPosition);
+                targetCanvas.addEventListener('touchstart', startPosition, { passive: false });
+                targetCanvas.addEventListener('touchmove', draw, { passive: false });
+                targetCanvas.addEventListener('touchend', endPosition, { passive: false });
+                targetCanvas.addEventListener('touchcancel', endPosition, { passive: false });
             }
         }
+        attachDrawingCanvasEvents(quizCanvas);
+        attachDrawingCanvasEvents(paraCanvas);
 
         window.addEventListener('resize', () => {
             if (document.body.classList.contains('focus-mode')) {
@@ -27702,7 +27925,8 @@
                     pillVal: document.getElementById('quiz-calc-pill-val'),
                     copyBtn: document.getElementById('calc-copy-btn'),
                     headerBtn: document.getElementById('quiz-calc-header-btn'),
-                    footerBtn: document.getElementById('btn-calc-footer')
+                    footerBtn: document.getElementById('btn-calc-footer'),
+                    paraCalcBtn: document.getElementById('para-calc-btn')
                 };
             }
 
@@ -27830,6 +28054,7 @@
 
                 if (els.headerBtn) els.headerBtn.classList.add('active');
                 if (els.footerBtn) els.footerBtn.classList.add('active');
+                if (els.paraCalcBtn) els.paraCalcBtn.classList.add('active');
                 updateDisplay();
             };
 
@@ -27841,6 +28066,7 @@
                 if (els.pill) els.pill.style.display = 'none';
                 if (els.headerBtn) els.headerBtn.classList.remove('active');
                 if (els.footerBtn) els.footerBtn.classList.remove('active');
+                if (els.paraCalcBtn) els.paraCalcBtn.classList.remove('active');
             };
 
             // Toggle Calculator
