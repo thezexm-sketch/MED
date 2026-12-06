@@ -5863,8 +5863,7 @@
             touch-action: none;
         }
 
-        body.calculator-open #toggle-draw-btn-footer,
-        body.calculator-open #para-draw-btn {
+        body.calculator-open #toggle-draw-btn-footer {
             z-index: 1 !important;
         }
 
@@ -7625,9 +7624,9 @@
                     <iframe id="open-book-iframe" src="" allow="autoplay" frameborder="0"></iframe>
                 </div>
             </div>
-        </div>
-        <!-- Quiz Scientific / Floating Calculator (Unobtrusive & Responsive) -->
-        <div id="quiz-calculator" class="quiz-calculator-container" style="display: none;">
+
+            <!-- Quiz Scientific / Floating Calculator (Unobtrusive & Responsive) -->
+            <div id="quiz-calculator" class="quiz-calculator-container" style="display: none;">
                 <!-- Header (Draggable) -->
                 <div class="calc-header" id="quiz-calc-header" title="Drag anywhere (اسحب للتحريك في أي مكان)">
                     <div class="calc-header-title">
@@ -7760,6 +7759,7 @@
                     <i class="ri-close-line"></i>
                 </span>
             </div>
+        </div>
         <div id="drawing-toolbar" class="drawing-dock" style="display: none;">
             <div class="drawing-dock-row dock-row-top">
                 <div class="dock-subgroup dock-tools-group">
@@ -12748,7 +12748,6 @@
             if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof toggleDrawMode === 'function') {
                 toggleDrawMode();
             }
-            if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
             if (mode !== 'flashcards') {
                 window.practicalGroupOpen = null;
             }
@@ -18764,8 +18763,8 @@
                             <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
                         </div>
                         <div style="width: 100%; max-width: 1520px; margin: 0 auto 1rem auto; display: flex; align-items: center;">
-                            <button type="button" class="action-icon-btn" onclick="window.practicalGroupOpen = null; renderFlashcards();" title="All Practicals" aria-label="All Practicals" style="width: 40px; height: 40px; font-size: 1.15rem; flex: 0 0 auto;">
-                                <i class="ri-arrow-left-line"></i>
+                            <button type="button" class="quiz-btn btn-secondary" onclick="window.practicalGroupOpen = null; renderFlashcards();" style="padding: 8px 16px; border-radius: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                                <i class="ri-arrow-left-line"></i> All Practicals
                             </button>
                         </div>
 
@@ -18883,8 +18882,8 @@
                         <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
                     </div>
                     <div style="width: 100%; max-width: 1520px; margin: 0 auto 1rem auto; display: flex; align-items: center;">
-                        <button type="button" class="action-icon-btn" onclick="window.practicalGroupOpen = null; renderFlashcards();" title="All Practicals" aria-label="All Practicals" style="width: 40px; height: 40px; font-size: 1.15rem; flex: 0 0 auto;">
-                            <i class="ri-arrow-left-line"></i>
+                        <button type="button" class="quiz-btn btn-secondary" onclick="window.practicalGroupOpen = null; renderFlashcards();" style="padding: 8px 16px; border-radius: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="ri-arrow-left-line"></i> All Practicals
                         </button>
                     </div>
 
@@ -19824,7 +19823,6 @@
             if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof toggleDrawMode === 'function') {
                 toggleDrawMode();
             }
-            if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
             document.body.classList.remove('focus-mode');
             const fcView = document.getElementById('view-flashcards');
             if (fcView) fcView.classList.remove('in-session');
@@ -20059,9 +20057,6 @@
                                 <button class="action-icon-btn" id="para-draw-btn" onclick="toggleDrawMode(event)" title="Draw & Notes" style="width:34px; height:34px; position:relative;${typeof isDrawingMode !== 'undefined' && isDrawingMode ? ' color:var(--primary-red); border-color:var(--primary-red); background:rgba(239,68,68,0.15); z-index:99995;' : ''}">
                                     <i class="ri-pen-nib-line"></i>
                                 </button>
-                                <button class="action-icon-btn${window.isQuizCalculatorActive && window.isQuizCalculatorActive() ? ' active' : ''}" id="para-calc-btn" onclick="toggleQuizCalculator()" title="Calculator (آلة حاسبة)" style="width:34px; height:34px;">
-                                    <i class="ri-calculator-line"></i>
-                                </button>
                                 <button class="action-icon-btn" onclick="window.toggleFullScreen()" title="Full Screen" style="width:34px; height:34px;">
                                     <i class="${document.fullscreenElement ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'}" id="fullscreen-icon-para"></i>
                                 </button>
@@ -20265,7 +20260,6 @@
             if (typeof isDrawingMode !== 'undefined' && isDrawingMode && typeof toggleDrawMode === 'function') {
                 toggleDrawMode();
             }
-            if (typeof closeQuizCalculator === 'function') closeQuizCalculator();
             let key = paraSessionState.storageKey;
             if (!key) {
                 if (paraSessionState.type === 'microbiology') key = 'medStorm_micro_progress';
@@ -27925,8 +27919,7 @@
                     pillVal: document.getElementById('quiz-calc-pill-val'),
                     copyBtn: document.getElementById('calc-copy-btn'),
                     headerBtn: document.getElementById('quiz-calc-header-btn'),
-                    footerBtn: document.getElementById('btn-calc-footer'),
-                    paraCalcBtn: document.getElementById('para-calc-btn')
+                    footerBtn: document.getElementById('btn-calc-footer')
                 };
             }
 
@@ -28054,7 +28047,6 @@
 
                 if (els.headerBtn) els.headerBtn.classList.add('active');
                 if (els.footerBtn) els.footerBtn.classList.add('active');
-                if (els.paraCalcBtn) els.paraCalcBtn.classList.add('active');
                 updateDisplay();
             };
 
@@ -28066,7 +28058,6 @@
                 if (els.pill) els.pill.style.display = 'none';
                 if (els.headerBtn) els.headerBtn.classList.remove('active');
                 if (els.footerBtn) els.footerBtn.classList.remove('active');
-                if (els.paraCalcBtn) els.paraCalcBtn.classList.remove('active');
             };
 
             // Toggle Calculator
