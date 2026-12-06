@@ -27,6 +27,9 @@
     <script src="histology found.js"></script>
     <script src="anatomy found.js"></script>
     <script src="physiology found.js"></script>
+    <script src="biochemistry blood.js"></script>
+    <script src="histology blood.js"></script>
+    <script src="physiology blood.js"></script>
     <style>
         :root {
             --primary-green: #22c55e;
@@ -18220,6 +18223,108 @@
         }
         window.loadFoundAnatomySpotsFromDB = loadFoundAnatomySpotsFromDB;
 
+        async function loadBloodPhysioSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.physiologyBloodSpots && Array.isArray(window.physiologyBloodSpots) && window.physiologyBloodSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_blood_physio_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.physiologyBloodSpots = parsed;
+                            window.physioBloodSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_blood_physio_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.physiologyBloodSpots = spots;
+                            window.physioBloodSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_blood_physio_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load blood physio practical spots from DB:", e);
+            }
+        }
+        window.loadBloodPhysioSpotsFromDB = loadBloodPhysioSpotsFromDB;
+
+        async function loadBloodHistoSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.histologyBloodSpots && Array.isArray(window.histologyBloodSpots) && window.histologyBloodSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_blood_histo_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.histologyBloodSpots = parsed;
+                            window.histoBloodSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_blood_histo_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.histologyBloodSpots = spots;
+                            window.histoBloodSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_blood_histo_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load blood histo practical spots from DB:", e);
+            }
+        }
+        window.loadBloodHistoSpotsFromDB = loadBloodHistoSpotsFromDB;
+
+        async function loadBloodBioSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.biochemistryBloodSpots && Array.isArray(window.biochemistryBloodSpots) && window.biochemistryBloodSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_blood_bio_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.biochemistryBloodSpots = parsed;
+                            window.bioBloodSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_blood_bio_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.biochemistryBloodSpots = spots;
+                            window.bioBloodSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_blood_bio_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load blood bio practical spots from DB:", e);
+            }
+        }
+        window.loadBloodBioSpotsFromDB = loadBloodBioSpotsFromDB;
+
         window.setPracticalYear = function (year) {
             window.currentPracticalYear = String(year);
             _fcShowCover();
@@ -18247,7 +18352,10 @@
             const p11 = typeof loadFoundHistoSpotsFromDB === 'function' ? loadFoundHistoSpotsFromDB() : Promise.resolve();
             const p12 = typeof loadFoundBioSpotsFromDB === 'function' ? loadFoundBioSpotsFromDB() : Promise.resolve();
             const p13 = typeof loadFoundAnatomySpotsFromDB === 'function' ? loadFoundAnatomySpotsFromDB() : Promise.resolve();
-            Promise.all([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13]).then(() => {
+            const p14 = typeof loadBloodPhysioSpotsFromDB === 'function' ? loadBloodPhysioSpotsFromDB() : Promise.resolve();
+            const p15 = typeof loadBloodHistoSpotsFromDB === 'function' ? loadBloodHistoSpotsFromDB() : Promise.resolve();
+            const p16 = typeof loadBloodBioSpotsFromDB === 'function' ? loadBloodBioSpotsFromDB() : Promise.resolve();
+            Promise.all([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16]).then(() => {
                 const curY = String((AppState && AppState.year) || localStorage.getItem('medStorm_year') || '1');
                 const inSession = Boolean(document.getElementById('para-session-wrap'));
                 if (!inSession && (curY === '3' || curY === '2' || curY === '1')) _fcShowCover();
@@ -18506,6 +18614,33 @@
                     if (counted > 0) foundAnatomyTotalQs = counted;
                 }
 
+                const bloodBioList = (window.biochemistryBloodSpots && Array.isArray(window.biochemistryBloodSpots)) ? window.biochemistryBloodSpots : ((window.bioBloodSpots && Array.isArray(window.bioBloodSpots)) ? window.bioBloodSpots : []);
+                const bloodBioSpotsCount = bloodBioList.length;
+                let bloodBioTotalQs = 0;
+                if (bloodBioList.length > 0) {
+                    bloodBioList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) bloodBioTotalQs += s.questions.length;
+                    });
+                }
+
+                const bloodPhysioList = (window.physiologyBloodSpots && Array.isArray(window.physiologyBloodSpots)) ? window.physiologyBloodSpots : ((window.physioBloodSpots && Array.isArray(window.physioBloodSpots)) ? window.physioBloodSpots : []);
+                const bloodPhysioSpotsCount = bloodPhysioList.length;
+                let bloodPhysioTotalQs = 0;
+                if (bloodPhysioList.length > 0) {
+                    bloodPhysioList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) bloodPhysioTotalQs += s.questions.length;
+                    });
+                }
+
+                const bloodHistoList = (window.histologyBloodSpots && Array.isArray(window.histologyBloodSpots)) ? window.histologyBloodSpots : ((window.histoBloodSpots && Array.isArray(window.histoBloodSpots)) ? window.histoBloodSpots : []);
+                const bloodHistoSpotsCount = bloodHistoList.length;
+                let bloodHistoTotalQs = 0;
+                if (bloodHistoList.length > 0) {
+                    bloodHistoList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) bloodHistoTotalQs += s.questions.length;
+                    });
+                }
+
                 container.innerHTML = `
                     <div style="text-align: center; margin-bottom: 2rem;">
                         <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 1st Year Practical Exams</h2>
@@ -18613,6 +18748,109 @@
                                 <button class="fc-start-btn" onclick="startPracticalSession('found_anatomy')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);">
                                     <i class="ri-play-fill"></i> Start ANATOMY Practical
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Blood Big Card Container -->
+                    <div class="egu-big-card blood-big-card" style="width: 100%; max-width: 1520px; margin: 28px auto 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(239, 68, 68, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
+                        <!-- Blood Big Card Header -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-left: 8px; padding-right: 8px;">
+                            <div style="display: flex; align-items: center; gap: 14px;">
+                                <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #ef4444, #b91c1c); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35); border: 1px solid rgba(255, 255, 255, 0.15);">🩸</div>
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                        <h3 style="font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0;">🩸 Blood Practical</h3>
+                                        <span style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;">BLOOD MODULE</span>
+                                    </div>
+                                    <p style="color: var(--text-gray); font-size: 0.92rem; margin: 4px 0 0 0;"></p>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                                    <i class="ri-stack-line" style="color: var(--accent);"></i> 3 Subjects
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Cards Flex Row Inside Big Blood -->
+                        <div style="display: flex; justify-content: center; align-items: stretch; gap: 24px; flex-wrap: wrap; width: 100%; margin: 0 auto; padding: 10px 0;">
+                            <!-- BIO Card -->
+                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                ${bloodBioSpotsCount > 0 ? `
+                                    <button class="reset-btn" onclick="resetBloodBioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                ` : ''}
+                                <div class="fc-cover-deck" ${bloodBioSpotsCount > 0 ? `onclick="startPracticalSession('blood_bio')"` : `style="cursor: default;"`}>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #0c2333 0%, #06131c 100%); border: 1.5px solid #0ea5e9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(14, 165, 233, 0.25);">
+                                        <div class="fc-cover-badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">${bloodBioSpotsCount > 0 ? `${bloodBioSpotsCount} spots • ${bloodBioTotalQs} Qs` : 'Coming soon'}</div>
+                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🧪</div>
+                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🧪 BIO Practical</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">Blood Biochemistry Spots</div>
+                                    </div>
+                                </div>
+                                ${bloodBioSpotsCount > 0 ? `
+                                    <button class="fc-start-btn" onclick="startPracticalSession('blood_bio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);">
+                                        <i class="ri-play-fill"></i> Start BIO Practical
+                                    </button>
+                                ` : `
+                                    <button class="fc-start-btn" disabled style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: rgba(148, 163, 184, 0.18); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: none; cursor: not-allowed;">
+                                        <i class="ri-time-line"></i> Coming soon
+                                    </button>
+                                `}
+                            </div>
+
+                            <!-- PHYSIO Card -->
+                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                ${bloodPhysioSpotsCount > 0 ? `
+                                    <button class="reset-btn" onclick="resetBloodPhysioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                ` : ''}
+                                <div class="fc-cover-deck" ${bloodPhysioSpotsCount > 0 ? `onclick="startPracticalSession('blood_physio')"` : `style="cursor: default;"`}>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1d0c 0%, #150e05 100%); border: 1.5px solid #f59e0b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(245, 158, 11, 0.25);">
+                                        <div class="fc-cover-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">${bloodPhysioSpotsCount > 0 ? `${bloodPhysioSpotsCount} spots • ${bloodPhysioTotalQs} Qs` : 'Coming soon'}</div>
+                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">⚡</div>
+                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">⚡ PHYSIO Practical</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">Blood Physiology Stations</div>
+                                    </div>
+                                </div>
+                                ${bloodPhysioSpotsCount > 0 ? `
+                                    <button class="fc-start-btn" onclick="startPracticalSession('blood_physio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);">
+                                        <i class="ri-play-fill"></i> Start PHYSIO Practical
+                                    </button>
+                                ` : `
+                                    <button class="fc-start-btn" disabled style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: rgba(148, 163, 184, 0.18); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: none; cursor: not-allowed;">
+                                        <i class="ri-time-line"></i> Coming soon
+                                    </button>
+                                `}
+                            </div>
+
+                            <!-- HISTO Card -->
+                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                ${bloodHistoSpotsCount > 0 ? `
+                                    <button class="reset-btn" onclick="resetBloodHistoSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                ` : ''}
+                                <div class="fc-cover-deck" ${bloodHistoSpotsCount > 0 ? `onclick="startPracticalSession('blood_histo')"` : `style="cursor: default; opacity: 0.78;"`}>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1120 0%, #170912 100%); border: 1.5px solid #ec4899; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(236, 72, 153, 0.25);">
+                                        <div class="fc-cover-badge" style="background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4);">${bloodHistoSpotsCount > 0 ? `${bloodHistoSpotsCount} spots • ${bloodHistoTotalQs} Qs` : 'Coming soon'}</div>
+                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🔬</div>
+                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🔬 HISTO Practical</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">${bloodHistoSpotsCount > 0 ? 'Blood Histology Spots &amp; Slides' : 'Coming soon'}</div>
+                                    </div>
+                                </div>
+                                ${bloodHistoSpotsCount > 0 ? `
+                                    <button class="fc-start-btn" onclick="startPracticalSession('blood_histo')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4);">
+                                        <i class="ri-play-fill"></i> Start HISTO Practical
+                                    </button>
+                                ` : `
+                                    <button class="fc-start-btn" disabled style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: rgba(148, 163, 184, 0.18); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: none; cursor: not-allowed;">
+                                        <i class="ri-time-line"></i> Coming soon
+                                    </button>
+                                `}
                             </div>
                         </div>
                     </div>
@@ -18849,6 +19087,37 @@
         window.startFoundHistoSpotsSession = (force) => startPracticalSession('found_histo', force);
         window.startFoundPhysioSpotsSession = (force) => startPracticalSession('found_physio', force);
         window.startFoundAnatomySpotsSession = (force) => startPracticalSession('found_anatomy', force);
+
+        function resetBloodBioSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your Blood Biochemistry Practical progress?")) return;
+            localStorage.removeItem('medStorm_blood_bio_progress');
+            if (window.showToast) window.showToast('Blood Biochemistry progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetBloodBioSpotsProgress = resetBloodBioSpotsProgress;
+
+        function resetBloodHistoSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your Blood Histology Practical progress?")) return;
+            localStorage.removeItem('medStorm_blood_histo_progress');
+            if (window.showToast) window.showToast('Blood Histology progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetBloodHistoSpotsProgress = resetBloodHistoSpotsProgress;
+
+        function resetBloodPhysioSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your Blood Physiology Practical progress?")) return;
+            localStorage.removeItem('medStorm_blood_physio_progress');
+            if (window.showToast) window.showToast('Blood Physiology progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetBloodPhysioSpotsProgress = resetBloodPhysioSpotsProgress;
+
+        window.startBloodBioSpotsSession = (force) => startPracticalSession('blood_bio', force);
+        window.startBloodHistoSpotsSession = (force) => startPracticalSession('blood_histo', force);
+        window.startBloodPhysioSpotsSession = (force) => startPracticalSession('blood_physio', force);
 
         function resetParaSpotsProgress(event) {
             if (event) event.stopPropagation();
@@ -19126,14 +19395,15 @@
 
         function startPracticalSession(type = 'parasitology', forceRestart = false) {
             const curYear = String(window.currentPracticalYear || (AppState && AppState.year) || localStorage.getItem('medStorm_year') || '1');
-            const isBio = (type === 'bio' || type === 'biochemistry' || type === 'found_bio');
-            const isHisto = (type === 'histo' || type === 'histology' || type === 'found_histo');
-            const isPhysio = (type === 'physio' || type === 'physiology' || type === 'found_physio');
+            const isBio = (type === 'bio' || type === 'biochemistry' || type === 'found_bio' || type === 'blood_bio');
+            const isHisto = (type === 'histo' || type === 'histology' || type === 'found_histo' || type === 'blood_histo');
+            const isPhysio = (type === 'physio' || type === 'physiology' || type === 'found_physio' || type === 'blood_physio');
             const isAnatomy = (type === 'anatomy' || type === 'found_anatomy');
             const isAtlas = (type === 'atlas' || type === 'atlas_anatomy' || type === 'anatomy_atlas');
 
             const isFoundType = (type.startsWith('found_'));
-            const isYear1Target = (curYear === '1' || isFoundType);
+            const isBloodType = (type.startsWith('blood_'));
+            const isYear1Target = (curYear === '1' || isFoundType || isBloodType);
 
             const isYear1 = (isBio || isHisto || isPhysio || isAnatomy);
             const isYear2 = (isBio || isHisto || isPhysio || isAnatomy || isAtlas);
@@ -19166,7 +19436,27 @@
             let sessionIcon = '🦠';
 
             if (isYear1Target) {
-                if (isPhysio) {
+                if (isBloodType) {
+                    if (isPhysio) {
+                        targetVar = 'physiologyBloodSpots';
+                        scriptSrc = 'physiology blood.js';
+                        storageKey = 'medStorm_blood_physio_progress';
+                        sessionTitle = '⚡ PHYSIO Practical (Blood)';
+                        sessionIcon = '⚡';
+                    } else if (isHisto) {
+                        targetVar = 'histologyBloodSpots';
+                        scriptSrc = 'histology blood.js';
+                        storageKey = 'medStorm_blood_histo_progress';
+                        sessionTitle = '🔬 HISTO Practical (Blood)';
+                        sessionIcon = '🔬';
+                    } else if (isBio) {
+                        targetVar = 'biochemistryBloodSpots';
+                        scriptSrc = 'biochemistry blood.js';
+                        storageKey = 'medStorm_blood_bio_progress';
+                        sessionTitle = '🧪 BIO Practical (Blood)';
+                        sessionIcon = '🧪';
+                    }
+                } else if (isPhysio) {
                     targetVar = 'physiologyFoundSpots';
                     scriptSrc = 'physiology found.js';
                     storageKey = 'medStorm_found_physio_progress';
@@ -19237,17 +19527,29 @@
 
             let spots = window[targetVar];
             if (isYear1Target) {
-                if (isPhysio && (!spots || !Array.isArray(spots) || spots.length === 0)) {
-                    spots = window.physiologyFoundSpots || window.physioFoundSpots || window.physiologySlides;
-                }
-                if (isHisto && (!spots || !Array.isArray(spots) || spots.length === 0)) {
-                    spots = window.histologyFoundSpots || window.histoFoundSpots || window.histologySlides;
-                }
-                if (isBio && (!spots || !Array.isArray(spots) || spots.length === 0)) {
-                    spots = window.biochemistryFoundSpots || window.bioFoundSpots || window.biochemistrySlides;
-                }
-                if (isAnatomy && (!spots || !Array.isArray(spots) || spots.length === 0)) {
-                    spots = window.anatomyFoundSpots || window.anatomySlides;
+                if (isBloodType) {
+                    if (isPhysio && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.physiologyBloodSpots || window.physioBloodSpots;
+                    }
+                    if (isHisto && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.histologyBloodSpots || window.histoBloodSpots;
+                    }
+                    if (isBio && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.biochemistryBloodSpots || window.bioBloodSpots;
+                    }
+                } else {
+                    if (isPhysio && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.physiologyFoundSpots || window.physioFoundSpots || window.physiologySlides;
+                    }
+                    if (isHisto && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.histologyFoundSpots || window.histoFoundSpots || window.histologySlides;
+                    }
+                    if (isBio && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.biochemistryFoundSpots || window.bioFoundSpots || window.biochemistrySlides;
+                    }
+                    if (isAnatomy && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                        spots = window.anatomyFoundSpots || window.anatomySlides;
+                    }
                 }
             } else {
                 if (isHisto && (!spots || !Array.isArray(spots) || spots.length === 0)) {
@@ -19260,11 +19562,16 @@
                     spots = window.eguAtlasSpots || window.atlasSpots || window.anatomyAtlasSpots;
                 }
             }
+            if (isBloodType && Array.isArray(spots) && spots.length === 0) {
+                if (window.showToast) window.showToast(`${sessionTitle}: Coming soon!`, 'info');
+                else alert(`${sessionTitle}: Coming soon!`);
+                return;
+            }
             if (!spots || !Array.isArray(spots) || spots.length === 0) {
                 const s = document.createElement('script');
                 s.src = scriptSrc;
                 s.onload = () => {
-                    const loaded = window[targetVar] || (isYear1Target ? (isPhysio ? (window.physiologyFoundSpots || window.physioFoundSpots || window.physiologySlides) : (isHisto ? (window.histologyFoundSpots || window.histoFoundSpots || window.histologySlides) : (isBio ? (window.biochemistryFoundSpots || window.bioFoundSpots || window.biochemistrySlides) : (window.anatomyFoundSpots || window.anatomySlides)))) : (isHisto ? (window.histoslides || window.histoSpots || window.histoSlides) : (isPhysio ? (window.physiologySpots || window.physioSpots) : (isAtlas ? (window.eguAtlasSpots || window.atlasSpots || window.anatomyAtlasSpots) : null))));
+                    const loaded = window[targetVar] || (isYear1Target ? (isBloodType ? (isPhysio ? (window.physiologyBloodSpots || window.physioBloodSpots) : (isHisto ? (window.histologyBloodSpots || window.histoBloodSpots) : (window.biochemistryBloodSpots || window.bioBloodSpots))) : (isPhysio ? (window.physiologyFoundSpots || window.physioFoundSpots || window.physiologySlides) : (isHisto ? (window.histologyFoundSpots || window.histoFoundSpots || window.histologySlides) : (isBio ? (window.biochemistryFoundSpots || window.bioFoundSpots || window.biochemistrySlides) : (window.anatomyFoundSpots || window.anatomySlides))))) : (isHisto ? (window.histoslides || window.histoSpots || window.histoSlides) : (isPhysio ? (window.physiologySpots || window.physioSpots) : (isAtlas ? (window.eguAtlasSpots || window.atlasSpots || window.anatomyAtlasSpots) : null))));
                     if (loaded && loaded.length > 0) {
                         startPracticalSession(type, forceRestart);
                     } else {
@@ -19353,6 +19660,9 @@
                     else if (paraSessionState.type === 'found_histo') key = 'medStorm_found_histo_progress';
                     else if (paraSessionState.type === 'found_physio') key = 'medStorm_found_physio_progress';
                     else if (paraSessionState.type === 'found_anatomy') key = 'medStorm_found_anatomy_progress';
+                    else if (paraSessionState.type === 'blood_bio') key = 'medStorm_blood_bio_progress';
+                    else if (paraSessionState.type === 'blood_histo') key = 'medStorm_blood_histo_progress';
+                    else if (paraSessionState.type === 'blood_physio') key = 'medStorm_blood_physio_progress';
                     else key = 'medStorm_para_progress';
                 }
 
@@ -19420,15 +19730,24 @@
 
                 const isMicro = paraSessionState.type === 'microbiology';
                 const isSim = paraSessionState.type === 'simulation';
-                const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'biochemistry');
-                const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'histology');
-                const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'physiology');
+                const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'blood_bio' || paraSessionState.type === 'biochemistry');
+                const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'blood_histo' || paraSessionState.type === 'histology');
+                const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'blood_physio' || paraSessionState.type === 'physiology');
                 const isAnatomy = (paraSessionState.type === 'anatomy' || paraSessionState.type === 'found_anatomy');
                 const isAtlas = (paraSessionState.type === 'atlas' || paraSessionState.type === 'atlas_anatomy');
 
-                const rawImg = (currentSpot.images && currentSpot.images[0]) ? currentSpot.images[0] : '';
-                const imgSrc = rawImg.startsWith('img/') || rawImg.startsWith('http') || rawImg.startsWith('/') ? rawImg : (rawImg ? 'img/' + rawImg : '');
+                const spotImages = Array.isArray(currentSpot.images) ? currentSpot.images.filter(Boolean) : [];
+                const normalizeImg = (p) => (p.startsWith('img/') || p.startsWith('http') || p.startsWith('/')) ? p : (p ? 'img/' + p : '');
+                const rawImg = (paraSessionState.type && paraSessionState.type.startsWith('blood_') && !currentSpot.isAnswerImage && !currentSpot.imageAsAnswer && spotImages.length === totalQs && spotImages[qIdx])
+                    ? spotImages[qIdx]
+                    : (spotImages[0] || '');
+                const imgSrc = normalizeImg(rawImg);
                 const hasImg = Boolean(imgSrc);
+                const ansRawImg = (Boolean(currentSpot.isAnswerImage || currentSpot.imageAsAnswer || currentQ.isAnswerImage || currentQ.imageAsAnswer) && spotImages.length > 1)
+                    ? spotImages[1]
+                    : rawImg;
+                const ansImgSrc = normalizeImg(ansRawImg);
+                const hasSplitAnsImg = Boolean((currentSpot.isAnswerImage || currentSpot.imageAsAnswer || currentQ.isAnswerImage || currentQ.imageAsAnswer) && spotImages.length > 1 && hasImg && ansImgSrc);
 
                 const isAnswerImage = Boolean(
                     currentSpot.isAnswerImage ||
@@ -19633,9 +19952,9 @@
                                 ` : (!isAnswerImage ? `
                                     <div style="font-size:1.25rem; font-weight:700; color:#ECFDF5; line-height:1.6; margin-bottom:0.75rem; white-space: pre-line;" id="para-ans-text-el"><span style="color:#94a3b8; font-style:italic;">Self-evaluation / Written exam station</span></div>
                                 ` : '')}
-                            ${isAnswerImage && hasImg ? `
-                                <div class="para-img-card" onclick="if(window.openImageLightbox) openImageLightbox('${imgSrc}');" title="Click to view full size image" style="margin-top:0.5rem;">
-                                    <img src="${imgSrc}" id="para-spot-image-el" alt="${paraSessionState.title} Spot ${paraSessionState.spotIdx + 1}"
+                            ${isAnswerImage && ansImgSrc ? `
+                                <div class="para-img-card" onclick="if(window.openImageLightbox) openImageLightbox('${ansImgSrc}');" title="Click to view full size image" style="margin-top:0.5rem;">
+                                    <img src="${ansImgSrc}" id="para-spot-ans-image-el" alt="${paraSessionState.title} Spot ${paraSessionState.spotIdx + 1} Answer"
                                          onerror="this.onerror=null; this.closest('.para-img-card').style.display='none';" />
                                     <div class="para-img-zoom-tag">
                                         <i class="ri-zoom-in-line"></i> Click image to zoom
@@ -19646,7 +19965,7 @@
                     </div>
 
                     <!-- Spot Image Card (Below Question & Answer, Above Buttons) - for Question Images -->
-                    ${hasImg && !isAnswerImage ? `
+                    ${hasImg && (!isAnswerImage || hasSplitAnsImg) ? `
                         <div class="para-img-card" onclick="if(window.openImageLightbox) openImageLightbox('${imgSrc}');" title="Click to view full size image">
                             <img src="${imgSrc}" id="para-spot-image-el" alt="${paraSessionState.title} Spot ${paraSessionState.spotIdx + 1}"
                                  onerror="this.onerror=null; this.closest('.para-img-card').style.display='none';" />
@@ -19793,6 +20112,9 @@
                 else if (paraSessionState.type === 'found_histo') key = 'medStorm_found_histo_progress';
                 else if (paraSessionState.type === 'found_physio') key = 'medStorm_found_physio_progress';
                 else if (paraSessionState.type === 'found_anatomy') key = 'medStorm_found_anatomy_progress';
+                else if (paraSessionState.type === 'blood_bio') key = 'medStorm_blood_bio_progress';
+                else if (paraSessionState.type === 'blood_histo') key = 'medStorm_blood_histo_progress';
+                else if (paraSessionState.type === 'blood_physio') key = 'medStorm_blood_physio_progress';
                 else key = 'medStorm_para_progress';
             }
             localStorage.removeItem(key);
@@ -19812,9 +20134,9 @@
 
             const isMicro = paraSessionState.type === 'microbiology';
             const isSim = paraSessionState.type === 'simulation';
-            const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'biochemistry');
-            const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'histology');
-            const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'physiology');
+            const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'blood_bio' || paraSessionState.type === 'biochemistry');
+            const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'blood_histo' || paraSessionState.type === 'histology');
+            const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'blood_physio' || paraSessionState.type === 'physiology');
             const isAnatomy = (paraSessionState.type === 'anatomy' || paraSessionState.type === 'found_anatomy');
             const isAtlas = (paraSessionState.type === 'atlas' || paraSessionState.type === 'atlas_anatomy');
 
@@ -19837,15 +20159,15 @@
                 color = '#c084fc';
                 btnGradient = 'linear-gradient(135deg, #a855f7, #7e22ce)';
             } else if (isBio) {
-                name = (paraSessionState.type === 'found_bio' ? 'Biochemistry Practical (Foundation)' : 'Biochemistry Practical');
+                name = (paraSessionState.type === 'found_bio' ? 'Biochemistry Practical (Foundation)' : (paraSessionState.type === 'blood_bio' ? 'Biochemistry Practical (Blood)' : 'Biochemistry Practical'));
                 color = '#38bdf8';
                 btnGradient = 'linear-gradient(135deg, #0ea5e9, #0284c7)';
             } else if (isHisto) {
-                name = (paraSessionState.type === 'found_histo' ? 'Histology Practical (Foundation)' : 'Histology Practical');
+                name = (paraSessionState.type === 'found_histo' ? 'Histology Practical (Foundation)' : (paraSessionState.type === 'blood_histo' ? 'Histology Practical (Blood)' : 'Histology Practical'));
                 color = '#ec4899';
                 btnGradient = 'linear-gradient(135deg, #ec4899, #be185d)';
             } else if (isPhysio) {
-                name = (paraSessionState.type === 'found_physio' ? 'Physiology Practical (Foundation)' : 'Physiology Practical');
+                name = (paraSessionState.type === 'found_physio' ? 'Physiology Practical (Foundation)' : (paraSessionState.type === 'blood_physio' ? 'Physiology Practical (Blood)' : 'Physiology Practical'));
                 color = '#f59e0b';
                 btnGradient = 'linear-gradient(135deg, #f59e0b, #d97706)';
             } else if (isAnatomy) {
