@@ -934,5 +934,29 @@
  "Y0lM8AZZFAWh": {
   "exp": "Endoscopy looks at the surface of the gut, which is the mucosa, the innermost of the three coats described in the book (book p.14). The submucosa, musculosa and serosa lie deeper.",
   "img": "images/exp/histo/rc/Y0lM8AZZFAWh.webp"
+ },
+ "QwaM66ZOWNaJ": {
+  "exp": "The cell in the figure is a hepatocyte, with its abundant rER, mitochondria and glycogen. Its exocrine job is bile synthesis and secretion (book p.38); vitamin A storage belongs to the Ito cells.",
+  "img": "images/exp/histo/rc2/QwaM66ZOWNaJ.webp"
+ },
+ "9O5BwuSL1mBl": {
+  "exp": "The gall bladder has no distinct muscle layers: its musculosa is smooth muscle running in several directions between fibroelastic connective tissue (book p.43). The folded mucosa, lamina propria and outer coat are all present in the figure.",
+  "img": "images/exp/histo/rc2/9O5BwuSL1mBl.webp"
+ },
+ "sepU5gub05O1": {
+  "exp": "The section is gall bladder, and the book gives it no glands in the lamina propria (book p.43), so mucous glands there are the feature not related to it. The folded mucosa, muscle bundles and columnar cells with microvilli all belong.",
+  "img": "images/exp/histo/rc2/sepU5gub05O1.webp"
+ },
+ "4QsHX2NEL7IS": {
+  "exp": "Cell A sits at the base of the crypt and carries apical granules: a Paneth cell, which is a protein-secreting cell making lysozyme (book p.26).",
+  "img": "images/exp/histo/rc2/4QsHX2NEL7IS.webp"
+ },
+ "DJhpRphBJDt0": {
+  "exp": "The cell has the protein-secreting build of a Paneth cell, with basal rER, a supranuclear Golgi and apical granules. Paneth cells secrete the antibacterial lysozyme (book p.26).",
+  "img": "images/exp/histo/rc2/DJhpRphBJDt0.webp"
+ },
+ "SgIRRSM0VZPv": {
+  "exp": "The pointed organ is the colon, whose musculosa has a complete inner circular layer and an incomplete outer longitudinal one (book p.27). That discontinuous muscularis externa is the key feature; the colon has no villi and no Brunner's glands.",
+  "img": "images/exp/histo/rc2/SgIRRSM0VZPv.webp"
  }
 }
