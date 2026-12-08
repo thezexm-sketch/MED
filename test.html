@@ -6672,6 +6672,15 @@
         [data-theme='light'] .explanation-body .exp-section-label {
             color: var(--accent-dark);
         }
+
+        .explanation-body .exp-section-label-wrong {
+            color: var(--light-red);
+            font-weight: 800;
+        }
+
+        [data-theme='light'] .explanation-body .exp-section-label-wrong {
+            color: var(--dark-red);
+        }
         .explanation-img {
             display: block;
             width: 100%;
@@ -14742,7 +14751,7 @@
         }
 
         function formatExplanationHTML(rawText) {
-            const headingsPattern = '(?:Clinical Significance|Clinical Principles|Clinical Pharmacology|Clinical Features|Clinical Use|Clinical Presentation|Differential Diagnosis|Pathophysiology|Pharmacology|Mechanism|Management|Diagnosis|Anatomy|Physiology|Etiology|Treatment|Complications|Prognosis|Epidemiology|Investigations|Risk Factors|Contraindications|Side Effects|Adverse Effects|Indications|Key Points|Summary|Note)';
+            const headingsPattern = '(?:Clinical Significance|Clinical Principles|Clinical Pharmacology|Clinical Features|Clinical Use|Clinical Presentation|Differential Diagnosis|Pathophysiology|Pharmacology|Mechanism|Management|Diagnosis|Anatomy|Physiology|Etiology|Treatment|Complications|Prognosis|Epidemiology|Investigations|Risk Factors|Contraindications|Side Effects|Adverse Effects|Indications|Key Points|Summary|Note|Correct Answer|Why Other Are Wrong)';
             let normalized = String(rawText).replace(/\r\n/g, '\n').trim();
             normalized = normalized.replace(
                 new RegExp(`([.!?)]|\\S)\\s*(${headingsPattern}:)`, 'g'),
@@ -14761,7 +14770,8 @@
                 if (m) {
                     const label = decodeAndEscapeExplanation(m[1]);
                     const rest = decodeAndEscapeExplanation(m[2]);
-                    return `<p class="exp-para"><strong class="exp-section-label">${label}</strong>${rest ? ' ' + rest : ''}</p>`;
+                    const labelClass = m[1] === 'Why Other Are Wrong:' ? 'exp-section-label-wrong' : 'exp-section-label';
+                    return `<p class="exp-para"><strong class="${labelClass}">${label}</strong>${rest ? ' ' + rest : ''}</p>`;
                 }
                 return `<p class="exp-para">${decodeAndEscapeExplanation(p)}</p>`;
             }).join('');
