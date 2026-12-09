@@ -1,0 +1,30 @@
+name: strip upload prefix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strip numeric prefixes from uploaded file names
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          find images/exp/ana -type f | while read -r f; do
+            d=$(dirname "$f")
+            b=$(basename "$f")
+            case "$b" in
+              [0-9]*-*) ;;
+              *) continue ;;
+            esac
+            n=$(printf '%s' "$b" | sed -E 's/^[0-9]+-//')
+            if [ "$d" = "images/exp/ana" ]; then d="images/exp/ana/01"; fi
+            mkdir -p "$d"
+            if [ -e "$d/$n" ]; then echo "skip $f"; continue; fi
+            git mv "$f" "$d/$n"
+            echo "moved $f -> $d/$n"
+          done
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to do"; else git commit -m "strip upload prefixes in images/exp/ana" && git push; fi
