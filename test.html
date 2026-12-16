@@ -14929,15 +14929,16 @@
                 const anchor = correct || expBox;
                 const viewRect = view.getBoundingClientRect();
                 const anchorTop = anchor.getBoundingClientRect().top - viewRect.top + view.scrollTop;
+                // Nothing to do when the answer and the whole explanation already fit on screen.
+                const expBottom = expBox.getBoundingClientRect().bottom - viewRect.top + view.scrollTop;
+                const overflow = expBottom - view.clientHeight + 16;
+                if (overflow <= 0) return;
                 let target;
                 if (window.matchMedia('(max-width: 768px)').matches) {
                     // Phone: the correct answer goes to the top, its explanation right underneath.
                     target = anchorTop - 12;
                 } else {
                     // Desktop: only nudge enough to fit the explanation and keep the question in view.
-                    const expBottom = expBox.getBoundingClientRect().bottom - viewRect.top + view.scrollTop;
-                    const overflow = expBottom - view.clientHeight + 16;
-                    if (overflow <= 0) return;
                     const keepAnswerVisible = correct ? Math.max(0, anchorTop - 12) : overflow;
                     target = view.scrollTop + Math.min(overflow, keepAnswerVisible);
                 }
