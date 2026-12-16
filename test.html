@@ -6690,6 +6690,39 @@
             border-radius: 12px;
             cursor: zoom-in;
         }
+
+        /* Answered state: keep the correct answer and its explanation in one view */
+        #options-box.answered-view .option-wrapper {
+            gap: 6px;
+        }
+
+        #options-box.answered-view .vote-pct {
+            min-width: 30px;
+            font-size: 0.72rem;
+            letter-spacing: 0;
+        }
+
+        #options-box.answered-view .eliminate-btn {
+            width: 34px;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            /* The eliminate button is disabled once the answer is in, so here it only eats width */
+            #options-box.answered-view .eliminate-btn {
+                display: none;
+            }
+
+            /* The book crop must not push the explanation off the screen; tapping it still opens full size */
+            .question-explanation-box .explanation-img {
+                max-height: 38vh;
+                width: auto;
+                max-width: 100%;
+                object-fit: contain;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
     </style>
     <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.14/dist/dotlottie-wc.js" type="module"></script>
 </head>
@@ -14880,6 +14913,47 @@
         }
 
 
+        // After the answer is revealed, bring the correct option and its explanation into one
+        // view, so a solver never has to scroll down to the explanation and back up again to
+        // see which option was right.
+        function revealAnsweredView() {
+            try {
+                const view = document.getElementById('view-quiz');
+                if (!view) return;
+                const optsBox = document.getElementById('options-box');
+                if (optsBox) optsBox.classList.add('answered-view');
+                const expBox = document.getElementById('question-explanation-box');
+                // Nothing to reveal when this question carries no explanation.
+                if (!expBox || getComputedStyle(expBox).display === 'none') return;
+                const correct = document.querySelector('#options-box .option-btn.correct');
+                const anchor = correct || expBox;
+                const viewRect = view.getBoundingClientRect();
+                const anchorTop = anchor.getBoundingClientRect().top - viewRect.top + view.scrollTop;
+                let target;
+                if (window.matchMedia('(max-width: 768px)').matches) {
+                    // Phone: the correct answer goes to the top, its explanation right underneath.
+                    target = anchorTop - 12;
+                } else {
+                    // Desktop: only nudge enough to fit the explanation and keep the question in view.
+                    const expBottom = expBox.getBoundingClientRect().bottom - viewRect.top + view.scrollTop;
+                    const overflow = expBottom - view.clientHeight + 16;
+                    if (overflow <= 0) return;
+                    const keepAnswerVisible = correct ? Math.max(0, anchorTop - 12) : overflow;
+                    target = view.scrollTop + Math.min(overflow, keepAnswerVisible);
+                }
+                target = Math.max(0, Math.round(target));
+                if (Math.abs(target - view.scrollTop) < 8) return;
+                if (typeof view.scrollTo === 'function') {
+                    view.scrollTo({ top: target, behavior: 'smooth' });
+                } else {
+                    view.scrollTop = target;
+                }
+            } catch (e) {
+                console.warn('Reveal scroll skipped:', e);
+            }
+        }
+        window.revealAnsweredView = revealAnsweredView;
+
         function renderQuestionExplanation(q, shouldShow) {
             const box = document.getElementById('question-explanation-box');
             const body = document.getElementById('question-explanation-body');
@@ -15044,7 +15118,7 @@
                 if (typeof showOpenBookPdfTrigger === 'function') showOpenBookPdfTrigger(false);
             }
 
-            const box = document.getElementById('options-box'); box.innerHTML = '';
+            const box = document.getElementById('options-box'); box.innerHTML = ''; box.classList.remove('answered-view');
 
             const progressPct = ((Session.index + 1) / Session.queue.length) * 100;
             document.getElementById('quiz-progress-fill').style.width = `${progressPct}%`;
@@ -15236,7 +15310,9 @@
             for (let i = 1; i <= 3; i++) {
                 preloadVoteForIndex(Session.index + i);
             }
-            renderQuestionExplanation(q, ((ans !== null && Session.quizMode === 'tutor') || Session.reviewing));
+            const answeredOnLoad = (ans !== null && Session.quizMode === 'tutor') || Session.reviewing;
+            renderQuestionExplanation(q, answeredOnLoad);
+            document.getElementById('options-box').classList.toggle('answered-view', answeredOnLoad);
         }
         function startExamTimer() {
             clearInterval(Session.timer);
@@ -15369,6 +15445,7 @@
                 aiBtn.style.display = 'inline-flex';
             }
             renderQuestionExplanation(q, true);
+            revealAnsweredView();
 
             if (window.showToast) {
                 window.showToast("⏰ انتهى وقت السؤال!", "error");
@@ -15462,6 +15539,7 @@
 
             recordVote(q.q, idx, q.o.length);
             showVotePercentages(q.q, q.o.length, Session.index);
+            revealAnsweredView();
             saveInProgressExamLocal();
 
             if (!Session.answers.includes(null) && !Session.reviewing) {
@@ -15592,6 +15670,7 @@
                 aiBtn.style.display = 'inline-flex';
             }
             renderQuestionExplanation(q, true);
+            revealAnsweredView();
             saveInProgressExamLocal();
 
             if (!Session.answers.includes(null) && !Session.reviewing) {
