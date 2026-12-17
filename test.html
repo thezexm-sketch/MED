@@ -12298,6 +12298,7 @@
                 }
             } catch (e) { }
         }
+        window.checkForModuleUpdateInBackground = checkForModuleUpdateInBackground;
 
         window.fetchSingleModuleFromDB = fetchSingleModuleFromDB;
 
@@ -13576,15 +13577,20 @@
                 }
             }
 
-            if (!window._bgModuleCheckStarted && window._staleModuleKeys && window._staleModuleKeys.length > 0) {
-                window._bgModuleCheckStarted = true;
-                const staleKeys = window._staleModuleKeys.filter(k => k !== '__modules_metadata__');
+            if (window._staleModuleKeys && window._staleModuleKeys.length > 0) {
+                window._bgModuleCheckDone = window._bgModuleCheckDone || {};
+                const groupKeys = [];
+                moduleGroups.forEach(g => g.list.forEach(m => groupKeys.push(m)));
+                const staleKeys = groupKeys.filter(k => window._staleModuleKeys.indexOf(k) !== -1 && !window._bgModuleCheckDone[k]);
                 if (staleKeys.length > 0) {
                     setTimeout(() => {
                         staleKeys.forEach(k => {
                             const modDocId = (window.MODULE_KEY_TO_DOC_ID || MODULE_KEY_TO_DOC_ID || {})[k];
                             if (!modDocId) return;
-                            checkForModuleUpdateInBackground({ id: modDocId, key: k }, 0).catch(() => { });
+                            window._bgModuleCheckDone[k] = true;
+                            if (typeof window.checkForModuleUpdateInBackground === 'function') {
+                                window.checkForModuleUpdateInBackground({ id: modDocId, key: k }, 0).catch(() => { });
+                            }
                         });
                     }, 2000);
                 }
