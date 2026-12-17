@@ -14913,6 +14913,30 @@
         }
 
 
+        // The footer (star, icon row, Prev/Next) normally sits below the explanation. Once a
+        // question is answered it moves up, directly under the options, so the navigation sits
+        // with the answer and the explanation reads underneath it.
+        function syncQuizFooterPosition(answered) {
+            try {
+                const card = document.querySelector('#view-quiz .question-card');
+                const expBox = document.getElementById('question-explanation-box');
+                if (!card || !expBox) return;
+                const footer = card.querySelector(':scope > .quiz-footer');
+                if (!footer) return;
+                const optsBox = document.getElementById('options-box');
+                const isAnswered = (answered !== undefined && answered !== null)
+                    ? !!answered
+                    : !!(optsBox && optsBox.classList.contains('answered-view'));
+                const expVisible = getComputedStyle(expBox).display !== 'none';
+                if (isAnswered && expVisible) {
+                    if (footer.nextElementSibling !== expBox) card.insertBefore(footer, expBox);
+                } else if (footer.nextElementSibling !== null) {
+                    card.appendChild(footer);
+                }
+            } catch (e) { console.warn('Footer move skipped:', e); }
+        }
+        window.syncQuizFooterPosition = syncQuizFooterPosition;
+
         // After the answer is revealed, bring the correct option and its explanation into one
         // view, so a solver never has to scroll down to the explanation and back up again to
         // see which option was right.
@@ -14922,6 +14946,8 @@
                 if (!view) return;
                 const optsBox = document.getElementById('options-box');
                 if (optsBox) optsBox.classList.add('answered-view');
+                // Navigation sits between the options and the explanation once answered.
+                syncQuizFooterPosition(true);
                 const expBox = document.getElementById('question-explanation-box');
                 // Nothing to reveal when this question carries no explanation.
                 if (!expBox || getComputedStyle(expBox).display === 'none') return;
@@ -15314,6 +15340,7 @@
             const answeredOnLoad = (ans !== null && Session.quizMode === 'tutor') || Session.reviewing;
             renderQuestionExplanation(q, answeredOnLoad);
             document.getElementById('options-box').classList.toggle('answered-view', answeredOnLoad);
+            syncQuizFooterPosition(answeredOnLoad);
         }
         function startExamTimer() {
             clearInterval(Session.timer);
