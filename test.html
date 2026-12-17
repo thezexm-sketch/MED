@@ -11765,6 +11765,7 @@
         };
         const IDB_NAME = 'MedStormQuestionsDB';
         const IDB_STORE = 'modules';
+        const IDB_CACHE_VERSION = 2;
         let idbInstance = null;
         let idbOpeningPromise = null;
 
@@ -11858,6 +11859,7 @@
                     req.onsuccess = () => {
                         const result = req.result;
                         if (!result) return resolve(null);
+                        if (result.v !== IDB_CACHE_VERSION) return resolve(null);
                         const unpacked = unpackCachedModule(result);
                         if (unpacked) {
                             if (!result._enc && typeof result.data === 'object') {
@@ -11889,6 +11891,9 @@
                         };
                     }
                 }
+                if (recordToStore && typeof recordToStore === 'object') {
+                    recordToStore = Object.assign({}, recordToStore, { v: IDB_CACHE_VERSION });
+                }
 
                 return new Promise((resolve) => {
                     const tx = idb.transaction(IDB_STORE, 'readwrite');
@@ -11918,6 +11923,12 @@
                             const key = cursor.key;
                             const val = cursor.value;
                             if (val) {
+                                if (val.v !== IDB_CACHE_VERSION) {
+                                    window._staleModuleKeys = window._staleModuleKeys || [];
+                                    if (window._staleModuleKeys.indexOf(key) === -1) window._staleModuleKeys.push(key);
+                                    cursor.continue();
+                                    return;
+                                }
                                 const unpacked = unpackCachedModule(val);
                                 if (unpacked) {
                                     if (key !== '__modules_metadata__') {
@@ -12205,11 +12216,13 @@
 
                 try {
                     let docSnap;
+                    let servedFromCache = false;
                     try {
                         docSnap = await getDocFromServer(doc(db, "content", mod.id));
                     } catch (netErr) {
                         console.warn(`getDocFromServer failed for ${mod.id}, fallback to getDoc:`, netErr);
                         docSnap = await getDoc(doc(db, "content", mod.id));
+                        servedFromCache = !!(docSnap && docSnap.metadata && docSnap.metadata.fromCache);
                     }
                     if (docSnap && docSnap.exists()) {
                         let data = docSnap.data();
@@ -12227,6 +12240,7 @@
                             delete mergedData._chunkCount;
                             chunkSnaps.forEach(cSnap => {
                                 if (cSnap && cSnap.exists()) {
+                                    if (cSnap.metadata && cSnap.metadata.fromCache) servedFromCache = true;
                                     const cData = cSnap.data();
                                     delete cData._isChunked;
                                     delete cData._chunkCount;
@@ -12238,9 +12252,11 @@
                         const finalData = data.questionsList ? data.questionsList : data;
                         DB[moduleKey] = finalData;
                         delete moduleFetchFailures[moduleKey];
-                        const syncTime = (serverMetadata && serverMetadata[mod.id + '_updatedAt']) || Date.now();
-                        cachedModuleUpdatedAts[moduleKey] = syncTime;
-                        await setIDBCache(moduleKey, { data: finalData, updatedAt: syncTime });
+                        if (!servedFromCache) {
+                            const syncTime = (serverMetadata && serverMetadata[mod.id + '_updatedAt']) || Date.now();
+                            cachedModuleUpdatedAts[moduleKey] = syncTime;
+                            await setIDBCache(moduleKey, { data: finalData, updatedAt: syncTime });
+                        }
                         if (typeof window.renderDashboard === "function") window.renderDashboard();
                         if (typeof Session !== 'undefined' && Session && Session.queue && Session.module === moduleKey) {
                             if (typeof loadQuestion === 'function') {
@@ -12276,7 +12292,7 @@
                     await checkServerMetadata(true);
                 }
                 const serverUpdatedAt = serverMetadata ? serverMetadata[mod.id + '_updatedAt'] : null;
-                if (serverUpdatedAt && cachedUpdatedAt && serverUpdatedAt !== cachedUpdatedAt) {
+                if (serverUpdatedAt && serverUpdatedAt !== cachedUpdatedAt) {
                     console.log(`[Background Check] Update found on server for ${mod.key}. Pulling new questions...`);
                     await fetchSingleModuleFromDB(mod.key, true);
                 }
@@ -13557,6 +13573,20 @@
                         </div>`;
                 } else {
                     container.innerHTML = `<div style="text-align:center; padding:3rem; color:var(--text-gray); width: 100%;">🎉 No active modules found!</div>`;
+                }
+            }
+
+            if (!window._bgModuleCheckStarted && window._staleModuleKeys && window._staleModuleKeys.length > 0) {
+                window._bgModuleCheckStarted = true;
+                const staleKeys = window._staleModuleKeys.filter(k => k !== '__modules_metadata__');
+                if (staleKeys.length > 0) {
+                    setTimeout(() => {
+                        staleKeys.forEach(k => {
+                            const modDocId = (window.MODULE_KEY_TO_DOC_ID || MODULE_KEY_TO_DOC_ID || {})[k];
+                            if (!modDocId) return;
+                            checkForModuleUpdateInBackground({ id: modDocId, key: k }, 0).catch(() => { });
+                        });
+                    }, 2000);
                 }
             }
         };
