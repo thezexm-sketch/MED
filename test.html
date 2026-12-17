@@ -18874,6 +18874,166 @@
         }
         window.loadBloodBioSpotsFromDB = loadBloodBioSpotsFromDB;
 
+        async function loadGitPhysioSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.physiologyGitSpots && Array.isArray(window.physiologyGitSpots) && window.physiologyGitSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_git_physio_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.physiologyGitSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_physio_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.physiologyGitSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_git_physio_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load git physio practical spots from DB:", e);
+            }
+        }
+        window.loadGitPhysioSpotsFromDB = loadGitPhysioSpotsFromDB;
+
+        async function loadGitHistoSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.histologyGitSpots && Array.isArray(window.histologyGitSpots) && window.histologyGitSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_git_histo_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.histologyGitSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_histo_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.histologyGitSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_git_histo_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load git histo practical spots from DB:", e);
+            }
+        }
+        window.loadGitHistoSpotsFromDB = loadGitHistoSpotsFromDB;
+
+        async function loadGitBioSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.biochemistryGitSpots && Array.isArray(window.biochemistryGitSpots) && window.biochemistryGitSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_git_bio_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.biochemistryGitSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_bio_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.biochemistryGitSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_git_bio_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load git bio practical spots from DB:", e);
+            }
+        }
+        window.loadGitBioSpotsFromDB = loadGitBioSpotsFromDB;
+
+        async function loadGitAnatomySpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.anatomyGitSpots && Array.isArray(window.anatomyGitSpots) && window.anatomyGitSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_git_anatomy_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.anatomyGitSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_anatomy_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.anatomyGitSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_git_anatomy_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load git anatomy practical spots from DB:", e);
+            }
+        }
+        window.loadGitAnatomySpotsFromDB = loadGitAnatomySpotsFromDB;
+
+        async function loadGitAtlasSpotsFromDB(forceRefresh = false) {
+            try {
+                if (!forceRefresh) {
+                    if (window.atlasAnatomyGitSpots && Array.isArray(window.atlasAnatomyGitSpots) && window.atlasAnatomyGitSpots.length > 0) return;
+                    const cached = localStorage.getItem('medStorm_cache_git_atlas_spots');
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            window.atlasAnatomyGitSpots = parsed;
+                            return;
+                        }
+                    }
+                }
+                if (window.db && window.doc && window.getDoc) {
+                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_atlas_spots"));
+                    if (docSnap && docSnap.exists()) {
+                        const data = docSnap.data();
+                        const spots = data.spots || data.questionsList;
+                        if (Array.isArray(spots) && spots.length > 0) {
+                            window.atlasAnatomyGitSpots = spots;
+                            try {
+                                localStorage.setItem('medStorm_cache_git_atlas_spots', JSON.stringify(spots));
+                            } catch (e) { }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not load git atlas practical spots from DB:", e);
+            }
+        }
+        window.loadGitAtlasSpotsFromDB = loadGitAtlasSpotsFromDB;
+
         window.practicalGroupOpen = window.practicalGroupOpen || null;
         window.setPracticalYear = function (year) {
             window.currentPracticalYear = String(year);
@@ -18906,7 +19066,12 @@
             const p14 = typeof loadBloodPhysioSpotsFromDB === 'function' ? loadBloodPhysioSpotsFromDB() : Promise.resolve();
             const p15 = typeof loadBloodHistoSpotsFromDB === 'function' ? loadBloodHistoSpotsFromDB() : Promise.resolve();
             const p16 = typeof loadBloodBioSpotsFromDB === 'function' ? loadBloodBioSpotsFromDB() : Promise.resolve();
-            Promise.all([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16]).then(() => {
+            const p17 = typeof loadGitPhysioSpotsFromDB === 'function' ? loadGitPhysioSpotsFromDB() : Promise.resolve();
+            const p18 = typeof loadGitHistoSpotsFromDB === 'function' ? loadGitHistoSpotsFromDB() : Promise.resolve();
+            const p19 = typeof loadGitBioSpotsFromDB === 'function' ? loadGitBioSpotsFromDB() : Promise.resolve();
+            const p20 = typeof loadGitAnatomySpotsFromDB === 'function' ? loadGitAnatomySpotsFromDB() : Promise.resolve();
+            const p21 = typeof loadGitAtlasSpotsFromDB === 'function' ? loadGitAtlasSpotsFromDB() : Promise.resolve();
+            Promise.all([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21]).then(() => {
                 const curY = String((AppState && AppState.year) || localStorage.getItem('medStorm_year') || '1');
                 const inSession = Boolean(document.getElementById('para-session-wrap'));
                 if (!inSession && (curY === '3' || curY === '2' || curY === '1')) _fcShowCover();
@@ -18987,24 +19152,269 @@
                     });
                 }
 
+                const gitPhysioList = (window.physiologyGitSpots && Array.isArray(window.physiologyGitSpots)) ? window.physiologyGitSpots : [];
+                const gitPhysioSpotsCount = gitPhysioList.length;
+                let gitPhysioTotalQs = 0;
+                if (gitPhysioList.length > 0) {
+                    gitPhysioList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) gitPhysioTotalQs += s.questions.length;
+                    });
+                }
+
+                const gitHistoList = (window.histologyGitSpots && Array.isArray(window.histologyGitSpots)) ? window.histologyGitSpots : [];
+                const gitHistoSpotsCount = gitHistoList.length;
+                let gitHistoTotalQs = 0;
+                if (gitHistoList.length > 0) {
+                    gitHistoList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) gitHistoTotalQs += s.questions.length;
+                    });
+                }
+
+                const gitBioList = (window.biochemistryGitSpots && Array.isArray(window.biochemistryGitSpots)) ? window.biochemistryGitSpots : [];
+                const gitBioSpotsCount = gitBioList.length;
+                let gitBioTotalQs = 0;
+                if (gitBioList.length > 0) {
+                    gitBioList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) gitBioTotalQs += s.questions.length;
+                    });
+                }
+
+                const gitAnatomyList = (window.anatomyGitSpots && Array.isArray(window.anatomyGitSpots)) ? window.anatomyGitSpots : [];
+                const gitAnatomySpotsCount = gitAnatomyList.length;
+                let gitAnatomyTotalQs = 0;
+                if (gitAnatomyList.length > 0) {
+                    gitAnatomyList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) gitAnatomyTotalQs += s.questions.length;
+                    });
+                }
+
+                const gitAtlasList = (window.atlasAnatomyGitSpots && Array.isArray(window.atlasAnatomyGitSpots)) ? window.atlasAnatomyGitSpots : ((window.gitAtlasSpots && Array.isArray(window.gitAtlasSpots)) ? window.gitAtlasSpots : []);
+                const gitAtlasSpotsCount = gitAtlasList.length;
+                let gitAtlasTotalQs = 0;
+                if (gitAtlasList.length > 0) {
+                    gitAtlasList.forEach(s => {
+                        if (s && Array.isArray(s.questions)) gitAtlasTotalQs += s.questions.length;
+                    });
+                }
+
+                const eguGroupTotalSpots = histoSpotsCount + physioSpotsCount + bioSpotsCount + anatomySpotsCount + atlasSpotsCount;
+                const eguGroupTotalQs = histoTotalQs + physioTotalQs + bioTotalQs + anatomyTotalQs + atlasTotalQs;
+                const gitGroupTotalSpots = gitPhysioSpotsCount + gitHistoSpotsCount + gitBioSpotsCount + gitAnatomySpotsCount + gitAtlasSpotsCount;
+                const gitGroupTotalQs = gitPhysioTotalQs + gitHistoTotalQs + gitBioTotalQs + gitAnatomyTotalQs + gitAtlasTotalQs;
+                const openGroup = window.practicalGroupOpen;
+
+                if (openGroup !== 'egu' && openGroup !== 'git') {
+                    container.innerHTML = `
+                        <div style="text-align: center; margin-bottom: 2rem;">
+                            <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 2nd Year Practical Exams</h2>
+                            <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
+                        </div>
+
+                        <div class="practical-groups-row">
+                            <!-- Level 2 EGU Group Card -->
+                            <div class="egu-big-card practical-group-card egu-group-card" onclick="window.practicalGroupOpen = 'egu'; renderFlashcards();" style="background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 24px; padding: 28px 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; justify-content: space-between; gap: 22px;">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #22c55e, #15803d); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; box-shadow: 0 8px 22px rgba(34, 197, 94, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">🩺</div>
+                                    <div>
+                                        <h3 style="font-size: 1.55rem; font-weight: 800; color: #f8fafc; margin: 0 0 6px 0;">🩺 EGU Practical</h3>
+                                        <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.76rem; letter-spacing: 0.5px;">EGU MODULE</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                                        <i class="ri-stack-line" style="color: var(--accent);"></i> 5 Subjects
+                                    </span>
+                                    <span style="background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem;">
+                                        ${eguGroupTotalSpots} spots • ${eguGroupTotalQs} Qs
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Level 2 GIT Group Card -->
+                            <div class="egu-big-card practical-group-card git-group-card" onclick="window.practicalGroupOpen = 'git'; renderFlashcards();" style="background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(245, 158, 11, 0.35); border-radius: 24px; padding: 28px 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; justify-content: space-between; gap: 22px;">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #f59e0b, #d97706); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); flex-shrink: 0;">🧬</div>
+                                    <div>
+                                        <h3 style="font-size: 1.55rem; font-weight: 800; color: #f8fafc; margin: 0 0 6px 0;">🧬 GIT Practical</h3>
+                                        <span style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.76rem; letter-spacing: 0.5px;">GIT MODULE</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                                        <i class="ri-stack-line" style="color: var(--accent);"></i> 5 Subjects
+                                    </span>
+                                    <span style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem;">
+                                        ${gitGroupTotalSpots} spots • ${gitGroupTotalQs} Qs
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (openGroup === 'egu') {
+                    container.innerHTML = `
+                        <div style="text-align: center; margin-bottom: 1.5rem;">
+                            <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 2nd Year Practical Exams</h2>
+                            <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
+                        </div>
+                        <div style="width: 100%; max-width: 1520px; margin: 0 auto 1rem auto; display: flex; align-items: center;">
+                            <button type="button" class="action-icon-btn" onclick="window.practicalGroupOpen = null; renderFlashcards();" title="All Practicals" aria-label="All Practicals" style="width: 40px; height: 40px; font-size: 1.15rem; flex: 0 0 auto;">
+                                <i class="ri-arrow-left-line"></i>
+                            </button>
+                        </div>
+
+                        <!-- EGU Big Card Container -->
+                        <div class="egu-big-card" style="width: 100%; max-width: 1520px; margin: 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
+                            <!-- EGU Big Card Header -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-left: 8px; padding-right: 8px;">
+                                <div style="display: flex; align-items: center; gap: 14px;">
+                                    <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 8px 22px rgba(34, 197, 94, 0.35); border: 1px solid rgba(255, 255, 255, 0.15);">🩺</div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                            <h3 style="font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0;">🩺 EGU Practical</h3>
+                                            <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;">EGU MODULE</span>
+                                        </div>
+                                        <p style="color: var(--text-gray); font-size: 0.92rem; margin: 4px 0 0 0;">Endocrine, Genital &amp; Urinary • 5 Subject Cards (HISTO, PHYSIO, BIO, ANATOMY, ATLAS ANATOMY)</p>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="background: rgba(255, 255, 255, 0.05); color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;">
+                                        <i class="ri-stack-line" style="color: var(--accent);"></i> 5 Subjects
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Cards Flex Row Inside Big EGU -->
+                            <div style="display: flex; justify-content: center; align-items: stretch; gap: 24px; flex-wrap: wrap; width: 100%; margin: 0 auto; padding: 10px 0;">
+                                <!-- HISTO Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${histoSpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetHistoSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('histo')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1120 0%, #170912 100%); border: 1.5px solid #ec4899; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(236, 72, 153, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4);">${histoSpotsCount > 0 ? `${histoSpotsCount} spots • ${histoTotalQs} Qs` : '🔬 Histology'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🔬</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🔬 HISTO Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Histology Spots &amp; Slides</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('histo')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4);">
+                                        <i class="ri-play-fill"></i> Start HISTO Practical
+                                    </button>
+                                </div>
+
+                                <!-- PHYSIO Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${physioSpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetPhysioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('physio')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1d0c 0%, #150e05 100%); border: 1.5px solid #f59e0b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(245, 158, 11, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">${physioSpotsCount > 0 ? `${physioSpotsCount} spots • ${physioTotalQs} Qs` : '⚡ Physiology'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">⚡</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">⚡ PHYSIO Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Physiology Clinical Stations</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('physio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);">
+                                        <i class="ri-play-fill"></i> Start PHYSIO Practical
+                                    </button>
+                                </div>
+
+                                <!-- BIO Card (With bio.js questions) -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    <button class="reset-btn" onclick="resetBioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('bio')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #0c2333 0%, #06131c 100%); border: 1.5px solid #0ea5e9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(14, 165, 233, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">${bioSpotsCount} spots • ${bioTotalQs} Qs</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🧪</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🧪 BIO Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Spot-by-Spot Interactive Practical</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('bio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);">
+                                        <i class="ri-play-fill"></i> Start Practical Session
+                                    </button>
+                                </div>
+
+                                <!-- ANATOMY Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${anatomySpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetAnatomySpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('anatomy')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #241432 0%, #130a1c 100%); border: 1.5px solid #a855f7; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(168, 85, 247, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">${anatomySpotsCount > 0 ? `${anatomySpotsCount} spots • ${anatomyTotalQs} Qs` : '🦴 Anatomy'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🦴</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🦴 ANATOMY Practical</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Gross Anatomy &amp; Models</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('anatomy')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);">
+                                        <i class="ri-play-fill"></i> Start ANATOMY Practical
+                                    </button>
+                                </div>
+
+                                <!-- ATLAS ANATOMY Card -->
+                                <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                    ${atlasSpotsCount > 0 ? `
+                                        <button class="reset-btn" onclick="resetAtlasSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                    ` : ''}
+                                    <div class="fc-cover-deck" onclick="startPracticalSession('atlas')">
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-shadow"></div>
+                                        <div class="fc-cover-front" style="background: linear-gradient(145deg, #092e2b 0%, #051a18 100%); border: 1.5px solid #14b8a6; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(20, 184, 166, 0.25);">
+                                            <div class="fc-cover-badge" style="background: rgba(20, 184, 166, 0.2); color: #2dd4bf; border: 1px solid rgba(20, 184, 166, 0.4);">${atlasSpotsCount > 0 ? `${atlasSpotsCount} spots • ${atlasTotalQs} Qs` : '📖 Atlas Anatomy'}</div>
+                                            <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">📖</div>
+                                            <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">📖 ATLAS ANATOMY</div>
+                                            <div class="fc-cover-sub" style="color: #94a3b8;">Atlas Spots &amp; High-Yield Dissections</div>
+                                        </div>
+                                    </div>
+                                    <button class="fc-start-btn" onclick="startPracticalSession('atlas')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #14b8a6, #0d9488); box-shadow: 0 8px 20px rgba(20, 184, 166, 0.4);">
+                                        <i class="ri-play-fill"></i> Start ATLAS Practical
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
                 container.innerHTML = `
-                    <div style="text-align: center; margin-bottom: 2rem;">
+                    <div style="text-align: center; margin-bottom: 1.5rem;">
                         <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-light); margin-bottom: 0.4rem;">🔬 2nd Year Practical Exams</h2>
                         <p style="color: var(--text-gray); font-size: 0.95rem; margin: 0;">Interactive spot-by-spot exams with question steps, answers, image zooming, and self-evaluation.</p>
                     </div>
+                    <div style="width: 100%; max-width: 1520px; margin: 0 auto 1rem auto; display: flex; align-items: center;">
+                        <button type="button" class="action-icon-btn" onclick="window.practicalGroupOpen = null; renderFlashcards();" title="All Practicals" aria-label="All Practicals" style="width: 40px; height: 40px; font-size: 1.15rem; flex: 0 0 auto;">
+                            <i class="ri-arrow-left-line"></i>
+                        </button>
+                    </div>
 
-                    <!-- EGU Big Card Container -->
-                    <div class="egu-big-card" style="width: 100%; max-width: 1520px; margin: 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
-                        <!-- EGU Big Card Header -->
+                    <!-- GIT Big Card Container -->
+                    <div class="egu-big-card git-big-card" style="width: 100%; max-width: 1520px; margin: 0 auto; background: linear-gradient(145deg, rgba(31, 41, 36, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%); border: 1.5px solid rgba(245, 158, 11, 0.35); border-radius: 24px; padding: 28px 24px 34px 24px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08); position: relative;">
+                        <!-- GIT Big Card Header -->
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-left: 8px; padding-right: 8px;">
                             <div style="display: flex; align-items: center; gap: 14px;">
-                                <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #22c55e, #15803d); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 8px 22px rgba(34, 197, 94, 0.35); border: 1px solid rgba(255, 255, 255, 0.15);">🩺</div>
+                                <div style="width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #f59e0b, #d97706); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35); border: 1px solid rgba(255, 255, 255, 0.15);">🧬</div>
                                 <div>
                                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                        <h3 style="font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0;">🩺 EGU Practical</h3>
-                                        <span style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;">EGU MODULE</span>
+                                        <h3 style="font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0;">🧬 GIT Practical</h3>
+                                        <span style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 3px 12px; border-radius: 20px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.5px;">GIT MODULE</span>
                                     </div>
-                                    <p style="color: var(--text-gray); font-size: 0.92rem; margin: 4px 0 0 0;">Endocrine, Genital &amp; Urinary • 5 Subject Cards (HISTO, PHYSIO, BIO, ANATOMY, ATLAS ANATOMY)</p>
+                                    <p style="color: var(--text-gray); font-size: 0.92rem; margin: 4px 0 0 0;">Gastrointestinal Tract • 5 Subject Cards (PHYSIO, HISTO, BIO, ANATOMY, ATLAS ANATOMY)</p>
                                 </div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
@@ -19014,103 +19424,94 @@
                             </div>
                         </div>
 
-                        <!-- Cards Flex Row Inside Big EGU -->
+                        <!-- Cards Flex Row Inside Big GIT -->
                         <div style="display: flex; justify-content: center; align-items: stretch; gap: 24px; flex-wrap: wrap; width: 100%; margin: 0 auto; padding: 10px 0;">
-                            <!-- HISTO Card -->
-                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${histoSpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetHistoSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('histo')">
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-shadow"></div>
-                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1120 0%, #170912 100%); border: 1.5px solid #ec4899; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(236, 72, 153, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4);">${histoSpotsCount > 0 ? `${histoSpotsCount} spots • ${histoTotalQs} Qs` : '🔬 Histology'}</div>
-                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🔬</div>
-                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🔬 HISTO Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Histology Spots &amp; Slides</div>
-                                    </div>
-                                </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('histo')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4);">
-                                    <i class="ri-play-fill"></i> Start HISTO Practical
-                                </button>
-                            </div>
-
                             <!-- PHYSIO Card -->
                             <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${physioSpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetPhysioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('physio')">
+                                <button class="reset-btn" onclick="resetGitPhysioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                <div class="fc-cover-deck" onclick="startPracticalSession('git_physio')">
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1d0c 0%, #150e05 100%); border: 1.5px solid #f59e0b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(245, 158, 11, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">${physioSpotsCount > 0 ? `${physioSpotsCount} spots • ${physioTotalQs} Qs` : '⚡ Physiology'}</div>
+                                        <div class="fc-cover-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">${gitPhysioSpotsCount} spots • ${gitPhysioTotalQs} Qs</div>
                                         <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">⚡</div>
                                         <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">⚡ PHYSIO Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Physiology Clinical Stations</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">GIT Physiology Stations</div>
                                     </div>
                                 </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('physio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);">
+                                <button class="fc-start-btn" onclick="startPracticalSession('git_physio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);">
                                     <i class="ri-play-fill"></i> Start PHYSIO Practical
                                 </button>
                             </div>
 
-                            <!-- BIO Card (With bio.js questions) -->
+                            <!-- HISTO Card -->
                             <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                <button class="reset-btn" onclick="resetBioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                <button class="reset-btn" onclick="resetGitHistoSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                <div class="fc-cover-deck" onclick="startPracticalSession('git_histo')">
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-shadow"></div>
+                                    <div class="fc-cover-front" style="background: linear-gradient(145deg, #2b1120 0%, #170912 100%); border: 1.5px solid #ec4899; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(236, 72, 153, 0.25);">
+                                        <div class="fc-cover-badge" style="background: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4);">${gitHistoSpotsCount} spots • ${gitHistoTotalQs} Qs</div>
+                                        <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🔬</div>
+                                        <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🔬 HISTO Practical</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">GIT Histology Spots &amp; Slides</div>
+                                    </div>
+                                </div>
+                                <button class="fc-start-btn" onclick="startPracticalSession('git_histo')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4);">
+                                    <i class="ri-play-fill"></i> Start HISTO Practical
+                                </button>
+                            </div>
 
-                                <div class="fc-cover-deck" onclick="startPracticalSession('bio')">
+                            <!-- BIO Card -->
+                            <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
+                                <button class="reset-btn" onclick="resetGitBioSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                <div class="fc-cover-deck" onclick="startPracticalSession('git_bio')">
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-front" style="background: linear-gradient(145deg, #0c2333 0%, #06131c 100%); border: 1.5px solid #0ea5e9; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(14, 165, 233, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">${bioSpotsCount} spots • ${bioTotalQs} Qs</div>
+                                        <div class="fc-cover-badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">${gitBioSpotsCount} spots • ${gitBioTotalQs} Qs</div>
                                         <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🧪</div>
                                         <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🧪 BIO Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Spot-by-Spot Interactive Practical</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">GIT Biochemistry Spots</div>
                                     </div>
                                 </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('bio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);">
-                                    <i class="ri-play-fill"></i> Start Practical Session
+                                <button class="fc-start-btn" onclick="startPracticalSession('git_bio')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.4);">
+                                    <i class="ri-play-fill"></i> Start BIO Practical
                                 </button>
                             </div>
 
                             <!-- ANATOMY Card -->
                             <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${anatomySpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetAnatomySpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('anatomy')">
+                                <button class="reset-btn" onclick="resetGitAnatomySpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                <div class="fc-cover-deck" onclick="startPracticalSession('git_anatomy')">
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-front" style="background: linear-gradient(145deg, #241432 0%, #130a1c 100%); border: 1.5px solid #a855f7; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(168, 85, 247, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">${anatomySpotsCount > 0 ? `${anatomySpotsCount} spots • ${anatomyTotalQs} Qs` : '🦴 Anatomy'}</div>
+                                        <div class="fc-cover-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">${gitAnatomySpotsCount} spots • ${gitAnatomyTotalQs} Qs</div>
                                         <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">🦴</div>
                                         <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">🦴 ANATOMY Practical</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Gross Anatomy &amp; Models</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">GIT Gross Anatomy &amp; Models</div>
                                     </div>
                                 </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('anatomy')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);">
+                                <button class="fc-start-btn" onclick="startPracticalSession('git_anatomy')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #a855f7, #7e22ce); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);">
                                     <i class="ri-play-fill"></i> Start ANATOMY Practical
                                 </button>
                             </div>
 
                             <!-- ATLAS ANATOMY Card -->
                             <div class="fc-cover-wrap" style="width: 340px; max-width: 340px; flex: 0 0 340px; position: relative; margin: 0;">
-                                ${atlasSpotsCount > 0 ? `
-                                    <button class="reset-btn" onclick="resetAtlasSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
-                                ` : ''}
-                                <div class="fc-cover-deck" onclick="startPracticalSession('atlas')">
+                                <button class="reset-btn" onclick="resetGitAtlasSpotsProgress(event)" title="Reset Progress" style="top: -12px; right: -12px; z-index: 20; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: var(--primary-red);"><i class="ri-restart-line" style="font-size: 1.2rem;"></i></button>
+                                <div class="fc-cover-deck" onclick="startPracticalSession('git_atlas')">
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-shadow"></div>
                                     <div class="fc-cover-front" style="background: linear-gradient(145deg, #092e2b 0%, #051a18 100%); border: 1.5px solid #14b8a6; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 24px rgba(20, 184, 166, 0.25);">
-                                        <div class="fc-cover-badge" style="background: rgba(20, 184, 166, 0.2); color: #2dd4bf; border: 1px solid rgba(20, 184, 166, 0.4);">${atlasSpotsCount > 0 ? `${atlasSpotsCount} spots • ${atlasTotalQs} Qs` : '📖 Atlas Anatomy'}</div>
+                                        <div class="fc-cover-badge" style="background: rgba(20, 184, 166, 0.2); color: #2dd4bf; border: 1px solid rgba(20, 184, 166, 0.4);">${gitAtlasSpotsCount} spots • ${gitAtlasTotalQs} Qs</div>
                                         <div class="fc-cover-icon" style="font-size: 3.5rem; margin-bottom: 5px;">📖</div>
                                         <div class="fc-cover-title" style="color: #f8fafc; font-size: 1.25rem;">📖 ATLAS ANATOMY</div>
-                                        <div class="fc-cover-sub" style="color: #94a3b8;">Atlas Spots &amp; High-Yield Dissections</div>
+                                        <div class="fc-cover-sub" style="color: #94a3b8;">Label the structures on the image</div>
                                     </div>
                                 </div>
-                                <button class="fc-start-btn" onclick="startPracticalSession('atlas')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #14b8a6, #0d9488); box-shadow: 0 8px 20px rgba(20, 184, 166, 0.4);">
+                                <button class="fc-start-btn" onclick="startPracticalSession('git_atlas')" style="width: 100%; justify-content: center; margin-top: -15px; position: relative; z-index: 10; background: linear-gradient(135deg, #14b8a6, #0d9488); box-shadow: 0 8px 20px rgba(20, 184, 166, 0.4);">
                                     <i class="ri-play-fill"></i> Start ATLAS Practical
                                 </button>
                             </div>
@@ -19746,6 +20147,51 @@
         window.startBloodHistoSpotsSession = (force) => startPracticalSession('blood_histo', force);
         window.startBloodPhysioSpotsSession = (force) => startPracticalSession('blood_physio', force);
 
+        function resetGitPhysioSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your GIT Physiology Practical progress?")) return;
+            localStorage.removeItem('medStorm_git_physio_progress');
+            if (window.showToast) window.showToast('GIT Physiology progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetGitPhysioSpotsProgress = resetGitPhysioSpotsProgress;
+
+        function resetGitHistoSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your GIT Histology Practical progress?")) return;
+            localStorage.removeItem('medStorm_git_histo_progress');
+            if (window.showToast) window.showToast('GIT Histology progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetGitHistoSpotsProgress = resetGitHistoSpotsProgress;
+
+        function resetGitBioSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your GIT Biochemistry Practical progress?")) return;
+            localStorage.removeItem('medStorm_git_bio_progress');
+            if (window.showToast) window.showToast('GIT Biochemistry progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetGitBioSpotsProgress = resetGitBioSpotsProgress;
+
+        function resetGitAnatomySpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your GIT Anatomy Practical progress?")) return;
+            localStorage.removeItem('medStorm_git_anatomy_progress');
+            if (window.showToast) window.showToast('GIT Anatomy progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetGitAnatomySpotsProgress = resetGitAnatomySpotsProgress;
+
+        function resetGitAtlasSpotsProgress(event) {
+            if (event) event.stopPropagation();
+            if (!confirm("Are you sure you want to reset your GIT Atlas Anatomy Practical progress?")) return;
+            localStorage.removeItem('medStorm_git_atlas_progress');
+            if (window.showToast) window.showToast('GIT Atlas Anatomy progress reset!', 'success');
+            _fcShowCover();
+        }
+        window.resetGitAtlasSpotsProgress = resetGitAtlasSpotsProgress;
+
         function resetParaSpotsProgress(event) {
             if (event) event.stopPropagation();
             if (!confirm("Are you sure you want to reset your Parasitology Practical progress?")) return;
@@ -20022,14 +20468,15 @@
 
         function startPracticalSession(type = 'parasitology', forceRestart = false) {
             const curYear = String(window.currentPracticalYear || (AppState && AppState.year) || localStorage.getItem('medStorm_year') || '1');
-            const isBio = (type === 'bio' || type === 'biochemistry' || type === 'found_bio' || type === 'blood_bio');
-            const isHisto = (type === 'histo' || type === 'histology' || type === 'found_histo' || type === 'blood_histo');
-            const isPhysio = (type === 'physio' || type === 'physiology' || type === 'found_physio' || type === 'blood_physio');
-            const isAnatomy = (type === 'anatomy' || type === 'found_anatomy');
-            const isAtlas = (type === 'atlas' || type === 'atlas_anatomy' || type === 'anatomy_atlas');
+            const isBio = (type === 'bio' || type === 'biochemistry' || type === 'found_bio' || type === 'blood_bio' || type === 'git_bio');
+            const isHisto = (type === 'histo' || type === 'histology' || type === 'found_histo' || type === 'blood_histo' || type === 'git_histo');
+            const isPhysio = (type === 'physio' || type === 'physiology' || type === 'found_physio' || type === 'blood_physio' || type === 'git_physio');
+            const isAnatomy = (type === 'anatomy' || type === 'found_anatomy' || type === 'git_anatomy');
+            const isAtlas = (type === 'atlas' || type === 'atlas_anatomy' || type === 'anatomy_atlas' || type === 'git_atlas');
 
             const isFoundType = (type.startsWith('found_'));
             const isBloodType = (type.startsWith('blood_'));
+            const isGitType = (type.startsWith('git_'));
             const isYear1Target = (curYear === '1' || isFoundType || isBloodType);
 
             const isYear1 = (isBio || isHisto || isPhysio || isAnatomy);
@@ -20120,6 +20567,38 @@
                 storageKey = 'medStorm_sim_progress';
                 sessionTitle = '⏱️ micro & para exam simulation';
                 sessionIcon = '⏱️';
+            } else if (isGitType) {
+                if (isPhysio) {
+                    targetVar = 'physiologyGitSpots';
+                    scriptSrc = 'physio git.js';
+                    storageKey = 'medStorm_git_physio_progress';
+                    sessionTitle = '⚡ PHYSIO Practical (GIT)';
+                    sessionIcon = '⚡';
+                } else if (isHisto) {
+                    targetVar = 'histologyGitSpots';
+                    scriptSrc = 'histo git.js';
+                    storageKey = 'medStorm_git_histo_progress';
+                    sessionTitle = '🔬 HISTO Practical (GIT)';
+                    sessionIcon = '🔬';
+                } else if (isBio) {
+                    targetVar = 'biochemistryGitSpots';
+                    scriptSrc = 'bio git.js';
+                    storageKey = 'medStorm_git_bio_progress';
+                    sessionTitle = '🧪 BIO Practical (GIT)';
+                    sessionIcon = '🧪';
+                } else if (isAnatomy) {
+                    targetVar = 'anatomyGitSpots';
+                    scriptSrc = 'anatomy git.js';
+                    storageKey = 'medStorm_git_anatomy_progress';
+                    sessionTitle = '🦴 ANATOMY Practical (GIT)';
+                    sessionIcon = '🦴';
+                } else if (isAtlas) {
+                    targetVar = 'atlasAnatomyGitSpots';
+                    scriptSrc = 'atlas git.js';
+                    storageKey = 'medStorm_git_atlas_progress';
+                    sessionTitle = '📖 ATLAS ANATOMY Practical (GIT)';
+                    sessionIcon = '📖';
+                }
             } else if (isBio) {
                 targetVar = 'bioSpots';
                 scriptSrc = 'bio.js';
@@ -20178,6 +20657,10 @@
                         spots = window.anatomyFoundSpots || window.anatomySlides;
                     }
                 }
+            } else if (isGitType) {
+                if (isAtlas && (!spots || !Array.isArray(spots) || spots.length === 0)) {
+                    spots = window.atlasAnatomyGitSpots || window.gitAtlasSpots;
+                }
             } else {
                 if (isHisto && (!spots || !Array.isArray(spots) || spots.length === 0)) {
                     spots = window.histoslides || window.histoSpots || window.histoSlides;
@@ -20189,7 +20672,7 @@
                     spots = window.eguAtlasSpots || window.atlasSpots || window.anatomyAtlasSpots;
                 }
             }
-            if (isBloodType && Array.isArray(spots) && spots.length === 0) {
+            if ((isBloodType || isGitType) && Array.isArray(spots) && spots.length === 0) {
                 if (window.showToast) window.showToast(`${sessionTitle}: Coming soon!`, 'info');
                 else alert(`${sessionTitle}: Coming soon!`);
                 return;
@@ -20198,9 +20681,12 @@
                 const s = document.createElement('script');
                 s.src = scriptSrc;
                 s.onload = () => {
-                    const loaded = window[targetVar] || (isYear1Target ? (isBloodType ? (isPhysio ? (window.physiologyBloodSpots || window.physioBloodSpots) : (isHisto ? (window.histologyBloodSpots || window.histoBloodSpots) : (window.biochemistryBloodSpots || window.bioBloodSpots))) : (isPhysio ? (window.physiologyFoundSpots || window.physioFoundSpots || window.physiologySlides) : (isHisto ? (window.histologyFoundSpots || window.histoFoundSpots || window.histologySlides) : (isBio ? (window.biochemistryFoundSpots || window.bioFoundSpots || window.biochemistrySlides) : (window.anatomyFoundSpots || window.anatomySlides))))) : (isHisto ? (window.histoslides || window.histoSpots || window.histoSlides) : (isPhysio ? (window.physiologySpots || window.physioSpots) : (isAtlas ? (window.eguAtlasSpots || window.atlasSpots || window.anatomyAtlasSpots) : null))));
+                    const loaded = window[targetVar] || (isYear1Target ? (isBloodType ? (isPhysio ? (window.physiologyBloodSpots || window.physioBloodSpots) : (isHisto ? (window.histologyBloodSpots || window.histoBloodSpots) : (window.biochemistryBloodSpots || window.bioBloodSpots))) : (isPhysio ? (window.physiologyFoundSpots || window.physioFoundSpots || window.physiologySlides) : (isHisto ? (window.histologyFoundSpots || window.histoFoundSpots || window.histologySlides) : (isBio ? (window.biochemistryFoundSpots || window.bioFoundSpots || window.biochemistrySlides) : (window.anatomyFoundSpots || window.anatomySlides))))) : (isGitType ? (isAtlas ? (window.atlasAnatomyGitSpots || window.gitAtlasSpots) : window[targetVar]) : (isHisto ? (window.histoslides || window.histoSpots || window.histoSlides) : (isPhysio ? (window.physiologySpots || window.physioSpots) : (isAtlas ? (window.eguAtlasSpots || window.atlasSpots || window.anatomyAtlasSpots) : null)))));
                     if (loaded && loaded.length > 0) {
                         startPracticalSession(type, forceRestart);
+                    } else if (isGitType && Array.isArray(loaded) && loaded.length === 0) {
+                        if (window.showToast) window.showToast(`${sessionTitle}: Coming soon!`, 'info');
+                        else alert(`${sessionTitle}: Coming soon!`);
                     } else {
                         alert(`Could not load ${sessionTitle} data.`);
                     }
@@ -20290,6 +20776,11 @@
                     else if (paraSessionState.type === 'blood_bio') key = 'medStorm_blood_bio_progress';
                     else if (paraSessionState.type === 'blood_histo') key = 'medStorm_blood_histo_progress';
                     else if (paraSessionState.type === 'blood_physio') key = 'medStorm_blood_physio_progress';
+                    else if (paraSessionState.type === 'git_bio') key = 'medStorm_git_bio_progress';
+                    else if (paraSessionState.type === 'git_histo') key = 'medStorm_git_histo_progress';
+                    else if (paraSessionState.type === 'git_physio') key = 'medStorm_git_physio_progress';
+                    else if (paraSessionState.type === 'git_anatomy') key = 'medStorm_git_anatomy_progress';
+                    else if (paraSessionState.type === 'git_atlas') key = 'medStorm_git_atlas_progress';
                     else key = 'medStorm_para_progress';
                 }
 
@@ -20363,11 +20854,11 @@
 
                 const isMicro = paraSessionState.type === 'microbiology';
                 const isSim = paraSessionState.type === 'simulation';
-                const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'blood_bio' || paraSessionState.type === 'biochemistry');
-                const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'blood_histo' || paraSessionState.type === 'histology');
-                const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'blood_physio' || paraSessionState.type === 'physiology');
-                const isAnatomy = (paraSessionState.type === 'anatomy' || paraSessionState.type === 'found_anatomy');
-                const isAtlas = (paraSessionState.type === 'atlas' || paraSessionState.type === 'atlas_anatomy');
+                const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'blood_bio' || paraSessionState.type === 'git_bio' || paraSessionState.type === 'biochemistry');
+                const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'blood_histo' || paraSessionState.type === 'git_histo' || paraSessionState.type === 'histology');
+                const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'blood_physio' || paraSessionState.type === 'git_physio' || paraSessionState.type === 'physiology');
+                const isAnatomy = (paraSessionState.type === 'anatomy' || paraSessionState.type === 'found_anatomy' || paraSessionState.type === 'git_anatomy');
+                const isAtlas = (paraSessionState.type === 'atlas' || paraSessionState.type === 'atlas_anatomy' || paraSessionState.type === 'git_atlas');
 
                 const spotImages = Array.isArray(currentSpot.images) ? currentSpot.images.filter(Boolean) : [];
                 const normalizeImg = (p) => (p.startsWith('img/') || p.startsWith('http') || p.startsWith('/')) ? p : (p ? 'img/' + p : '');
@@ -20391,7 +20882,7 @@
                     rawImg.includes('tonic_vs_phasic_table.webp') ||
                     rawImg.includes('eda_mechanism_flowchart.webp') ||
                     rawImg.includes('starch_hydrolysis_steps.webp') ||
-                    (isBio && !paraSessionState.type.startsWith('found_') && (
+                    (isBio && !paraSessionState.type.startsWith('found_') && !paraSessionState.type.startsWith('git_') && (
                         rawImg.includes('spot4.webp') ||
                         rawImg.includes('spot5.webp') ||
                         rawImg.includes('spot6.webp') ||
@@ -20521,6 +21012,17 @@
                     return `<button class="${cls}" onclick="paraJumpToQuestion(${i})" title="Question ${i + 1}">${icon}Q${i + 1}</button>`;
                 }).join('');
 
+                const isGitAtlas = (paraSessionState.type === 'git_atlas');
+                const spotImgHTML = (hasImg && (!isAnswerImage || hasSplitAnsImg)) ? `
+                        <div class="para-img-card" onclick="if(window.openImageLightbox) openImageLightbox('${imgSrc}');" title="Click to view full size image">
+                            <img src="${imgSrc}" id="para-spot-image-el" alt="${paraSessionState.title} Spot ${paraSessionState.spotIdx + 1}"
+                                 onerror="this.onerror=null; this.closest('.para-img-card').style.display='none';" />
+                            <div class="para-img-zoom-tag">
+                                <i class="ri-zoom-in-line"></i> Click image to zoom
+                            </div>
+                        </div>
+                    ` : '';
+
                 container.innerHTML = `
                     <div class="para-session-wrap" id="para-session-wrap">
                         <!-- Session Header -->
@@ -20578,9 +21080,10 @@
                         </div>
                         ` : ''}
 
+                        ${isGitAtlas ? spotImgHTML : ''}
                         <!-- Question Card -->
                         <div class="para-question-card" id="para-question-box">
-                            <div style="font-size:1.25rem; font-weight:700; color:var(--text-light); line-height:1.55; white-space: pre-line;" id="para-q-text-el">${hasQText ? formatParaQuestionText(qText).trim() : '<span style="font-size:1.05rem; font-weight:600; color:var(--text-gray); font-style:italic;"><i class="ri-image-line" style="vertical-align:middle; margin-right:4px;"></i> Refer to the image below</span>'}</div>
+                            <div style="font-size:1.25rem; font-weight:700; color:var(--text-light); line-height:1.55; white-space: pre-line;" id="para-q-text-el">${hasQText ? formatParaQuestionText(qText).trim() : `<span style="font-size:1.05rem; font-weight:600; color:var(--text-gray); font-style:italic;"><i class="ri-image-line" style="vertical-align:middle; margin-right:4px;"></i> Refer to the image ${isGitAtlas ? 'above' : 'below'}</span>`}</div>
                         </div>
 
                         <!-- Answer Card Container (Below Question) -->
@@ -20607,15 +21110,7 @@
                     </div>
 
                     <!-- Spot Image Card (Below Question & Answer, Above Buttons) - for Question Images -->
-                    ${hasImg && (!isAnswerImage || hasSplitAnsImg) ? `
-                        <div class="para-img-card" onclick="if(window.openImageLightbox) openImageLightbox('${imgSrc}');" title="Click to view full size image">
-                            <img src="${imgSrc}" id="para-spot-image-el" alt="${paraSessionState.title} Spot ${paraSessionState.spotIdx + 1}"
-                                 onerror="this.onerror=null; this.closest('.para-img-card').style.display='none';" />
-                            <div class="para-img-zoom-tag">
-                                <i class="ri-zoom-in-line"></i> Click image to zoom
-                            </div>
-                        </div>
-                    ` : ''}
+                    ${isGitAtlas ? '' : spotImgHTML}
 
                     <!-- Action Buttons (Below Photo) -->
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:0.25rem;">
@@ -20773,6 +21268,11 @@
                 else if (paraSessionState.type === 'blood_bio') key = 'medStorm_blood_bio_progress';
                 else if (paraSessionState.type === 'blood_histo') key = 'medStorm_blood_histo_progress';
                 else if (paraSessionState.type === 'blood_physio') key = 'medStorm_blood_physio_progress';
+                else if (paraSessionState.type === 'git_bio') key = 'medStorm_git_bio_progress';
+                else if (paraSessionState.type === 'git_histo') key = 'medStorm_git_histo_progress';
+                else if (paraSessionState.type === 'git_physio') key = 'medStorm_git_physio_progress';
+                else if (paraSessionState.type === 'git_anatomy') key = 'medStorm_git_anatomy_progress';
+                else if (paraSessionState.type === 'git_atlas') key = 'medStorm_git_atlas_progress';
                 else key = 'medStorm_para_progress';
             }
             localStorage.removeItem(key);
@@ -20792,11 +21292,11 @@
 
             const isMicro = paraSessionState.type === 'microbiology';
             const isSim = paraSessionState.type === 'simulation';
-            const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'blood_bio' || paraSessionState.type === 'biochemistry');
-            const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'blood_histo' || paraSessionState.type === 'histology');
-            const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'blood_physio' || paraSessionState.type === 'physiology');
-            const isAnatomy = (paraSessionState.type === 'anatomy' || paraSessionState.type === 'found_anatomy');
-            const isAtlas = (paraSessionState.type === 'atlas' || paraSessionState.type === 'atlas_anatomy');
+            const isBio = (paraSessionState.type === 'bio' || paraSessionState.type === 'found_bio' || paraSessionState.type === 'blood_bio' || paraSessionState.type === 'git_bio' || paraSessionState.type === 'biochemistry');
+            const isHisto = (paraSessionState.type === 'histo' || paraSessionState.type === 'found_histo' || paraSessionState.type === 'blood_histo' || paraSessionState.type === 'git_histo' || paraSessionState.type === 'histology');
+            const isPhysio = (paraSessionState.type === 'physio' || paraSessionState.type === 'found_physio' || paraSessionState.type === 'blood_physio' || paraSessionState.type === 'git_physio' || paraSessionState.type === 'physiology');
+            const isAnatomy = (paraSessionState.type === 'anatomy' || paraSessionState.type === 'found_anatomy' || paraSessionState.type === 'git_anatomy');
+            const isAtlas = (paraSessionState.type === 'atlas' || paraSessionState.type === 'atlas_anatomy' || paraSessionState.type === 'git_atlas');
 
             const totalSpots = paraSessionState.spots ? paraSessionState.spots.length : (isSim ? 20 : (isMicro ? 111 : (isBio ? 68 : 58)));
             let totalQs = 0;
@@ -20817,23 +21317,23 @@
                 color = '#c084fc';
                 btnGradient = 'linear-gradient(135deg, #a855f7, #7e22ce)';
             } else if (isBio) {
-                name = (paraSessionState.type === 'found_bio' ? 'Biochemistry Practical (Foundation)' : (paraSessionState.type === 'blood_bio' ? 'Biochemistry Practical (Blood)' : 'Biochemistry Practical'));
+                name = (paraSessionState.type === 'found_bio' ? 'Biochemistry Practical (Foundation)' : (paraSessionState.type === 'blood_bio' ? 'Biochemistry Practical (Blood)' : (paraSessionState.type === 'git_bio' ? 'Biochemistry Practical (GIT)' : 'Biochemistry Practical')));
                 color = '#38bdf8';
                 btnGradient = 'linear-gradient(135deg, #0ea5e9, #0284c7)';
             } else if (isHisto) {
-                name = (paraSessionState.type === 'found_histo' ? 'Histology Practical (Foundation)' : (paraSessionState.type === 'blood_histo' ? 'Histology Practical (Blood)' : 'Histology Practical'));
+                name = (paraSessionState.type === 'found_histo' ? 'Histology Practical (Foundation)' : (paraSessionState.type === 'blood_histo' ? 'Histology Practical (Blood)' : (paraSessionState.type === 'git_histo' ? 'Histology Practical (GIT)' : 'Histology Practical')));
                 color = '#ec4899';
                 btnGradient = 'linear-gradient(135deg, #ec4899, #be185d)';
             } else if (isPhysio) {
-                name = (paraSessionState.type === 'found_physio' ? 'Physiology Practical (Foundation)' : (paraSessionState.type === 'blood_physio' ? 'Physiology Practical (Blood)' : 'Physiology Practical'));
+                name = (paraSessionState.type === 'found_physio' ? 'Physiology Practical (Foundation)' : (paraSessionState.type === 'blood_physio' ? 'Physiology Practical (Blood)' : (paraSessionState.type === 'git_physio' ? 'Physiology Practical (GIT)' : 'Physiology Practical')));
                 color = '#f59e0b';
                 btnGradient = 'linear-gradient(135deg, #f59e0b, #d97706)';
             } else if (isAnatomy) {
-                name = (paraSessionState.type === 'found_anatomy' ? 'Anatomy Practical (Foundation)' : 'Anatomy Practical');
+                name = (paraSessionState.type === 'found_anatomy' ? 'Anatomy Practical (Foundation)' : (paraSessionState.type === 'git_anatomy' ? 'Anatomy Practical (GIT)' : 'Anatomy Practical'));
                 color = '#a855f7';
                 btnGradient = 'linear-gradient(135deg, #a855f7, #7e22ce)';
             } else if (isAtlas) {
-                name = 'Atlas Anatomy Practical';
+                name = (paraSessionState.type === 'git_atlas' ? 'Atlas Anatomy Practical (GIT)' : 'Atlas Anatomy Practical');
                 color = '#2dd4bf';
                 btnGradient = 'linear-gradient(135deg, #14b8a6, #0d9488)';
             }
