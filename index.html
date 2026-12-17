@@ -21516,7 +21516,7 @@
                             const pts = Number(p.points) || 0;
                             const ans = Number(p.totalAnswered) || 0;
                             const uName = (p.username || '').toLowerCase();
-                            if (pts > 3500 || ans > 3500) return false;
+                            if (pts > 100000 || ans > 100000) return false;
                             if (uName.includes('testuserbold') || uName.includes('bot') || uName.includes('hack') || uName.includes('zeroq') || uName.includes('switcher') || uName.includes('spam') || uName.includes('probe')) return false;
                             return true;
                         })
