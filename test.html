@@ -13583,11 +13583,11 @@
                 moduleGroups.forEach(g => g.list.forEach(m => groupKeys.push(m)));
                 const staleKeys = groupKeys.filter(k => window._staleModuleKeys.indexOf(k) !== -1 && !window._bgModuleCheckDone[k]);
                 if (staleKeys.length > 0) {
+                    staleKeys.forEach(k => { window._bgModuleCheckDone[k] = true; });
                     setTimeout(() => {
                         staleKeys.forEach(k => {
                             const modDocId = (window.MODULE_KEY_TO_DOC_ID || MODULE_KEY_TO_DOC_ID || {})[k];
                             if (!modDocId) return;
-                            window._bgModuleCheckDone[k] = true;
                             if (typeof window.checkForModuleUpdateInBackground === 'function') {
                                 window.checkForModuleUpdateInBackground({ id: modDocId, key: k }, 0).catch(() => { });
                             }
