@@ -13133,8 +13133,29 @@
             const pill = document.getElementById('main-quiz-timer');
             if (!panel || !pill || pill.classList.contains('hidden')) return;
             panel.classList.toggle('show');
+            if (panel.classList.contains('show')) positionTimerPausePanel();
         }
         window.toggleTimerPausePanel = toggleTimerPausePanel;
+
+        function positionTimerPausePanel() {
+            const panel = document.getElementById('timer-pause-panel');
+            const pill = document.getElementById('main-quiz-timer');
+            if (!panel || !pill || !panel.parentElement) return;
+            const wrap = panel.parentElement;
+            const pillRect = pill.getBoundingClientRect();
+            const wrapRect = wrap.getBoundingClientRect();
+            const panelWidth = panel.getBoundingClientRect().width || 170;
+            const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+            const maxLeft = Math.max(0, viewportWidth - wrapRect.left - panelWidth - 8);
+            const left = Math.max(0, Math.min(pillRect.left - wrapRect.left - 12, maxLeft));
+            panel.style.left = Math.round(left) + 'px';
+        }
+        window.positionTimerPausePanel = positionTimerPausePanel;
+
+        window.addEventListener('resize', () => {
+            const panel = document.getElementById('timer-pause-panel');
+            if (panel && panel.classList.contains('show')) positionTimerPausePanel();
+        });
 
         function toggleTimerPause(e) {
             if (e && e.stopPropagation) e.stopPropagation();
