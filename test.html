@@ -6731,21 +6731,21 @@
         #view-leaderboard .glb-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(16, 185, 129, .3); background: rgba(16, 185, 129, .07); border-radius: 999px; padding: 7px 15px; }
         #view-leaderboard .glb-sub { font-size: 12.5px; color: var(--text-gray); margin: 14px 0 0; }
 
-        #view-leaderboard .glb-podium { display: grid; grid-template-columns: 1fr 1.18fr 1fr; gap: 14px; align-items: stretch; padding-top: 18px; }
+        #view-leaderboard .glb-podium { display: grid; grid-template-columns: 1fr 1.18fr 1fr; gap: 14px; align-items: end; }
         #view-leaderboard .glb-pod { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
-        #view-leaderboard .glb-pod.is-first { border-top: 2px solid #F59E0B; background: linear-gradient(180deg, rgba(245, 158, 11, .14), rgba(245, 158, 11, .05)), var(--bg-card); border-radius: 16px; padding: 22px 14px; margin-top: -18px; }
+        #view-leaderboard .glb-pod.is-first { border-top: 2px solid #F59E0B; background: linear-gradient(180deg, rgba(245, 158, 11, .14), rgba(245, 158, 11, .05)), var(--bg-card); border-radius: 16px; padding: 32px 14px 26px; }
         #view-leaderboard .glb-pod.is-second { border-top: 2px solid rgba(203, 213, 225, .5); background: linear-gradient(180deg, rgba(203, 213, 225, .11), rgba(203, 213, 225, .04)), var(--bg-card); }
-        #view-leaderboard .glb-pod.is-third { border-top: 2px solid rgba(192, 124, 62, .55); background: linear-gradient(180deg, rgba(192, 124, 62, .13), rgba(192, 124, 62, .05)), var(--bg-card); }
+        #view-leaderboard .glb-pod.is-third { border-top: 2px solid rgba(158, 74, 46, .8); background: linear-gradient(180deg, rgba(148, 66, 40, .26), rgba(148, 66, 40, .10)), var(--bg-card); }
         #view-leaderboard .glb-pod.is-self { border-color: var(--accent); background: rgba(16, 185, 129, .08); }
         #view-leaderboard .glb-pod-rank { font-size: 1.35rem; font-weight: 800; line-height: 1; }
-        #view-leaderboard .glb-crown { width: 20px; height: 20px; display: block; margin: 0 auto 3px; }
+        #view-leaderboard .glb-crown { width: 22px; height: 22px; display: block; margin: 0 auto 4px; }
         #view-leaderboard .glb-pod.is-first .glb-pod-rank { color: #F59E0B; }
         #view-leaderboard .glb-pod.is-second .glb-pod-rank { color: #CBD5E1; }
-        #view-leaderboard .glb-pod.is-third .glb-pod-rank { color: #C08A54; }
+        #view-leaderboard .glb-pod.is-third .glb-pod-rank { color: #C4703F; }
         #view-leaderboard .glb-pod-name { font-weight: 700; font-size: .95rem; color: var(--text-light); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; max-width: 100%; overflow-wrap: anywhere; }
         #view-leaderboard .glb-pod.is-first .glb-pod-name { font-size: 1.05rem; }
         #view-leaderboard .glb-pod-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: .75rem; color: var(--text-gray); }
-        #view-leaderboard .glb-pod-pts { margin-top: auto; }
+        #view-leaderboard .glb-pod-pts { margin-top: 2px; }
         #view-leaderboard .glb-pod-pts .glb-pts-num { font-size: 1.5rem; font-weight: 900; letter-spacing: -.02em; }
         #view-leaderboard .glb-pod.is-first .glb-pod-pts .glb-pts-num { font-size: 2rem; color: #F59E0B !important; }
 
@@ -6764,7 +6764,7 @@
         #view-leaderboard .glb-av { border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); display: block; }
         #view-leaderboard .glb-pod.is-first .glb-av { border-color: #F59E0B; }
         #view-leaderboard .glb-pod.is-second .glb-av { border-color: rgba(203, 213, 225, .6); }
-        #view-leaderboard .glb-pod.is-third .glb-av { border-color: rgba(192, 124, 62, .65); }
+        #view-leaderboard .glb-pod.is-third .glb-av { border-color: rgba(158, 74, 46, .75); }
         #view-leaderboard .glb-you-tag { font-size: .7rem; color: var(--accent); font-weight: 700; letter-spacing: .06em; }
 
         #view-leaderboard .glb-you { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 1px solid rgba(16, 185, 129, .45); background: rgba(16, 185, 129, .07); border-radius: 14px; }
@@ -6777,8 +6777,8 @@
 
         @media (max-width: 768px) {
             #view-leaderboard .glb-title { font-size: 24px; }
-            #view-leaderboard .glb-podium { gap: 8px; padding-top: 14px; }
-            #view-leaderboard .glb-pod.is-first { margin-top: -14px; }
+            #view-leaderboard .glb-podium { gap: 8px; }
+            #view-leaderboard .glb-pod.is-first { padding: 30px 9px 16px; }
             #view-leaderboard .glb-crown { width: 16px; height: 16px; }
             #view-leaderboard .glb-pod { padding: 14px 8px; gap: 6px; border-radius: 12px; }
             #view-leaderboard .glb-pod.is-first { padding: 16px 9px; }
@@ -22281,14 +22281,14 @@
                 }
 
                 const selfIdx = top.findIndex(p => p.isSelf);
+                const isPts = type === 'points';
+                const unit = isPts ? 'pts' : 'answered';
                 if (selfIdx >= 0) {
                     const me = top[selfIdx];
                     const above = selfIdx > 0 ? top[selfIdx - 1] : null;
-                    const isPts = type === 'points';
                     const mine = isPts ? (me.points || 0) : (me.totalAnswered || 0);
                     const theirs = above ? (isPts ? (above.points || 0) : (above.totalAnswered || 0)) : 0;
                     const gap = above ? Math.max(1, theirs - mine + 1) : 0;
-                    const unit = isPts ? 'pts' : 'answered';
                     html += `
             <div class="glb-you">
                 <div class="glb-you-left">
@@ -22298,6 +22298,20 @@
                     <span class="glb-you-pts">${mine.toLocaleString()} ${unit}</span>
                 </div>
                 <div class="glb-you-need">${above ? `${gap} ${unit} to pass ${above.username || 'Student'}` : 'Top of the board'}</div>
+            </div>`;
+                } else if (window.currentUserId && top.length) {
+                    const myOwn = isPts ? (Number(AppState.points) || 0) : (Number(AppState.totalAnswered) || 0);
+                    const last = top[top.length - 1];
+                    const lastPts = isPts ? (last.points || 0) : (last.totalAnswered || 0);
+                    const gap = Math.max(1, lastPts - myOwn + 1);
+                    const cut = top.length >= 10 ? '#' + top.length : 'the board';
+                    html += `
+            <div class="glb-you">
+                <div class="glb-you-left">
+                    <span class="glb-you-badge">YOU</span>
+                    <span class="glb-you-pts">${myOwn.toLocaleString()} ${unit}</span>
+                </div>
+                <div class="glb-you-need">${myOwn >= lastPts ? 'Just outside the top ' + top.length : `${gap} ${unit} to reach ${cut}`}</div>
             </div>`;
                 }
 
