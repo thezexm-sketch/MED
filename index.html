@@ -6541,6 +6541,76 @@
                 display: block;
             }
         }
+
+        /* Leaderboard v1 (podium) — shape only, all row content unchanged */
+        #view-leaderboard .glb-head { text-align: center; padding: 4px 0 20px; }
+        #view-leaderboard .glb-kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-gray); font-weight: 600; }
+        #view-leaderboard .glb-title { font-size: 30px; line-height: 1.1; letter-spacing: -.02em; font-weight: 800; color: var(--text-light); margin: 10px 0 14px; }
+        #view-leaderboard .glb-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(16, 185, 129, .3); background: rgba(16, 185, 129, .07); border-radius: 999px; padding: 7px 15px; }
+        #view-leaderboard .glb-sub { font-size: 12.5px; color: var(--text-gray); margin: 14px 0 0; }
+
+        #view-leaderboard .glb-podium { display: grid; grid-template-columns: 1fr 1.18fr 1fr; gap: 14px; align-items: end; }
+        #view-leaderboard .glb-pod { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+        #view-leaderboard .glb-pod.is-first { border-top: 2px solid #F59E0B; background: linear-gradient(180deg, rgba(245, 158, 11, .14), rgba(245, 158, 11, .05)), var(--bg-card); border-radius: 16px; padding: 32px 14px 26px; }
+        #view-leaderboard .glb-pod.is-second { border-top: 2px solid rgba(203, 213, 225, .5); background: linear-gradient(180deg, rgba(203, 213, 225, .11), rgba(203, 213, 225, .04)), var(--bg-card); }
+        #view-leaderboard .glb-pod.is-third { border-top: 2px solid rgba(158, 74, 46, .8); background: linear-gradient(180deg, rgba(148, 66, 40, .26), rgba(148, 66, 40, .10)), var(--bg-card); }
+        #view-leaderboard .glb-pod.is-self { border-color: var(--accent); background: rgba(16, 185, 129, .08); }
+        #view-leaderboard .glb-pod-rank { font-size: 1.35rem; font-weight: 800; line-height: 1; }
+        #view-leaderboard .glb-crown { width: 22px; height: 22px; display: block; margin: 0 auto 4px; }
+        #view-leaderboard .glb-pod.is-first .glb-pod-rank { color: #F59E0B; }
+        #view-leaderboard .glb-pod.is-second .glb-pod-rank { color: #CBD5E1; }
+        #view-leaderboard .glb-pod.is-third .glb-pod-rank { color: #C4703F; }
+        #view-leaderboard .glb-pod-name { font-weight: 700; font-size: .95rem; color: var(--text-light); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; max-width: 100%; overflow-wrap: anywhere; }
+        #view-leaderboard .glb-pod.is-first .glb-pod-name { font-size: 1.05rem; }
+        #view-leaderboard .glb-pod-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: .75rem; color: var(--text-gray); }
+        #view-leaderboard .glb-pod-pts { margin-top: 2px; }
+        #view-leaderboard .glb-pod-pts .glb-pts-num { font-size: 1.5rem; font-weight: 900; letter-spacing: -.02em; }
+        #view-leaderboard .glb-pod.is-first .glb-pod-pts .glb-pts-num { font-size: 2rem; color: #F59E0B !important; }
+
+        #view-leaderboard .glb-list { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; }
+        #view-leaderboard .glb-row { display: grid; grid-template-columns: 26px 40px 1fr auto; align-items: center; gap: 12px; padding: 12px 16px; }
+        #view-leaderboard .glb-row + .glb-row { border-top: 1px solid rgba(148, 163, 184, .14); }
+        #view-leaderboard .glb-row.is-self { background: rgba(16, 185, 129, .08); box-shadow: inset 2px 0 0 var(--accent); }
+        #view-leaderboard .glb-rank { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; color: var(--text-gray); }
+        #view-leaderboard .glb-row-id { min-width: 0; }
+        #view-leaderboard .glb-name { font-weight: 700; font-size: 1rem; color: var(--text-light); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        #view-leaderboard .glb-stats { font-size: .8rem; color: var(--text-gray); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        #view-leaderboard .glb-badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        #view-leaderboard .glb-pts { text-align: right; }
+        #view-leaderboard .glb-pts .glb-pts-num { font-size: 1.5rem; font-weight: 900; }
+        #view-leaderboard .glb-pts-lbl { font-size: .75rem; color: var(--text-gray); }
+        #view-leaderboard .glb-av { border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); display: block; }
+        #view-leaderboard .glb-pod.is-first .glb-av { border-color: #F59E0B; }
+        #view-leaderboard .glb-pod.is-second .glb-av { border-color: rgba(203, 213, 225, .6); }
+        #view-leaderboard .glb-pod.is-third .glb-av { border-color: rgba(158, 74, 46, .75); }
+        #view-leaderboard .glb-you-tag { font-size: .7rem; color: var(--accent); font-weight: 700; letter-spacing: .06em; }
+
+        #view-leaderboard .glb-you { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 1px solid rgba(16, 185, 129, .45); background: rgba(16, 185, 129, .07); border-radius: 14px; }
+        #view-leaderboard .glb-you-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        #view-leaderboard .glb-you-badge { font-size: .68rem; font-weight: 700; letter-spacing: .12em; color: #10B981; border: 1px solid rgba(16, 185, 129, .55); border-radius: 5px; padding: 3px 7px; line-height: 1; }
+        #view-leaderboard .glb-you-rank { font-size: .9rem; font-weight: 700; color: var(--text-light); }
+        #view-leaderboard .glb-you-sep { color: var(--border-color); }
+        #view-leaderboard .glb-you-pts { font-size: .9rem; font-weight: 700; color: #10B981; }
+        #view-leaderboard .glb-you-need { margin-left: auto; font-size: .8rem; color: var(--text-gray); text-align: right; }
+
+        @media (max-width: 768px) {
+            #view-leaderboard .glb-title { font-size: 24px; }
+            #view-leaderboard .glb-podium { gap: 8px; }
+            #view-leaderboard .glb-pod.is-first { padding: 30px 9px 16px; }
+            #view-leaderboard .glb-crown { width: 16px; height: 16px; }
+            #view-leaderboard .glb-pod { padding: 14px 8px; gap: 6px; border-radius: 12px; }
+            #view-leaderboard .glb-pod.is-first { padding: 16px 9px; }
+            #view-leaderboard .glb-pod-name { font-size: .8rem; }
+            #view-leaderboard .glb-pod.is-first .glb-pod-name { font-size: .85rem; }
+            #view-leaderboard .glb-pod-stats { font-size: .66rem; gap: 4px; }
+            #view-leaderboard .glb-pod-pts .glb-pts-num { font-size: 1.1rem; }
+            #view-leaderboard .glb-pod.is-first .glb-pod-pts .glb-pts-num { font-size: 1.35rem; }
+            #view-leaderboard .glb-row { grid-template-columns: 24px 36px 1fr auto; gap: 9px; padding: 10px 12px; }
+            #view-leaderboard .glb-name { font-size: .92rem; }
+            #view-leaderboard .glb-pts .glb-pts-num { font-size: 1.15rem; }
+            #view-leaderboard .glb-you { flex-direction: column; align-items: flex-start; gap: 6px; }
+            #view-leaderboard .glb-you-need { margin-left: 0; text-align: left; }
+        }
     </style>
     <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.14/dist/dotlottie-wc.js" type="module"></script>
 </head>
@@ -7297,16 +7367,11 @@
             </div>
         </div>
         <div id="view-leaderboard" class="view-section">
-            <div style="max-width: 900px; margin: 0 auto; width: 100%;">
-                <div
-                    style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:12px;">
-                    <div>
-                        <h2 style="margin-bottom: 0.5rem; font-weight: 800; font-size: 2rem;">🏆 Global Leaderboard</h2>
-                        <p style="color:var(--text-gray); margin:0;">Top students ranked by points (+1 for correct, -1
-                            for wrong) and solved questions</p>
-                    </div>
-                    <div id="leaderboard-reset-timer-container"
-                        style="display:inline-flex; align-items:center; gap:8px; background:rgba(16, 185, 129, 0.08); border:1px solid rgba(16, 185, 129, 0.25); padding:8px 16px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.15);">
+            <div style="max-width: 820px; margin: 0 auto; width: 100%;">
+                <div class="glb-head">
+                    <div class="glb-kicker">Global &middot; Top 10</div>
+                    <h2 class="glb-title">Leaderboard</h2>
+                    <div id="leaderboard-reset-timer-container" class="glb-pill">
                         <i class="ri-time-line"
                             style="color:var(--accent); font-size:1.1rem; animation:pulse 2s infinite;"></i>
                         <span style="font-size:0.85rem; color:var(--text-gray); font-weight:600;">Leaderboard resets
@@ -7314,13 +7379,8 @@
                         <span id="leaderboard-reset-countdown"
                             style="font-size:0.95rem; font-weight:800; color:#10B981; font-family:monospace; letter-spacing:0.5px;">15:00</span>
                     </div>
-                </div>
-
-                <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; flex-wrap:wrap;">
-                    <button id="glb-tab-points" class="glb-tab-btn active" onclick="switchGlobalLb('points')"
-                        style="pointer-events: none; cursor: default;">
-                        🏆 Top Students by Points (+1 / -1)
-                    </button>
+                    <p class="glb-sub">Top students ranked by points (+1 for correct, -1 for wrong) and solved
+                        questions</p>
                 </div>
 
                 <div id="global-leaderboard-content" style="display:flex; flex-direction:column; gap:0.75rem;">
@@ -21757,60 +21817,116 @@
                     container.innerHTML = `<div style="text-align:center; color:var(--text-gray); padding:3rem;">No rankings yet — start solving modules to claim the top spot!</div>`;
                     return;
                 }
-                const medals = ['🥇', '🥈', '🥉'];
-                container.innerHTML = top.map((p, idx) => {
-                    const displayName = p.username || 'Student';
-                    const defAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName.substring(0, 2).toUpperCase())}&background=10B981&color=fff&font-size=0.4&bold=true`;
-                    const avatarSrc = p.avatarUrl || defAvatar;
-                    let mainStat = '';
+                const rankLabel = (idx) => '#' + (idx + 1);
+                const crownSvg = '<svg class="glb-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 8.4l4.6 3.2L12 4.4l4.8 7.2 4.6-3.2-1.6 10.2H4.2L2.6 8.4z" fill="#F59E0B"/></svg>';
+                const nameLine = (p, displayName) => `${displayName}`
+                    + (p.isSelf ? '<span class="glb-you-tag">YOU</span>' : '')
+                    + ((p.role === 'admin' || (window.isFullAdminUID && window.isFullAdminUID(p.uid)) || (displayName.toLowerCase() === 'mahmoud')) ? '<span class="admin-badge">ADMIN</span>' : '');
+                const badgeLine = (p) => {
+                    const s = p.stats || {};
+                    const streak = s.longestStreak || 0;
+                    let bHTML = '';
+                    if (streak >= 3) {
+                        bHTML += `<span style="font-size:0.7rem; background:rgba(245,158,11,0.1); color:#F59E0B; padding:3px 8px; border-radius:999px; border:1px solid rgba(245,158,11,0.2); display:inline-flex; align-items:center; gap:4px;"><dotlottie-wc src="https://lottie.host/8d7319ea-25f7-4275-b6bc-e8c636f04c5e/InGvqqPW3T.lottie" style="width: 20px; height: 20px; transform: translateY(-3px); margin-left: -2px;" autoplay loop></dotlottie-wc> <span style="transform: translateY(-1px);">${streak}-Day Streak</span></span>`;
+                    }
+
+                    if ((p.points || 0) >= 500) {
+                        bHTML += `<span style="font-size:0.7rem; background:rgba(245,158,11,0.15); color:#F59E0B; padding:3px 8px; border-radius:999px; border:1px solid rgba(245,158,11,0.3);"><i class="ri-vip-crown-fill"></i> Points Master</span>`;
+                    } else if ((p.totalAnswered || 0) > 500 && (p.accuracy || 0) >= 80) {
+                        bHTML += `<span style="font-size:0.7rem; background:rgba(139,92,246,0.1); color:#8B5CF6; padding:3px 8px; border-radius:999px; border:1px solid rgba(139,92,246,0.2);"><i class="ri-vip-crown-fill"></i> Elite Scholar</span>`;
+                    }
+                    return bHTML ? `<div class="glb-badges">${bHTML}</div>` : '';
+                };
+                const mainStatOf = (p) => {
                     if (type === 'points') {
                         const pts = p.points || 0;
                         const ptsColor = pts > 0 ? '#10B981' : pts < 0 ? '#EF4444' : 'var(--text-gray)';
                         const ptsSign = pts > 0 ? '+' : '';
-                        mainStat = `<div style="font-size:1.5rem; font-weight:900; color:${ptsColor};">${ptsSign}${pts}</div><div style="font-size:0.75rem; color:var(--text-gray);">Points ⭐</div>`;
-                    } else {
-                        mainStat = `<div style="font-size:1.5rem; font-weight:900; color:var(--accent);">${p.totalAnswered || 0}</div><div style="font-size:0.75rem; color:var(--text-gray);">answered</div>`;
+                        return `<div class="glb-pts-num" style="color:${ptsColor};">${ptsSign}${pts}</div><div class="glb-pts-lbl">Points ⭐</div>`;
                     }
+                    return `<div class="glb-pts-num" style="color:var(--accent);">${p.totalAnswered || 0}</div><div class="glb-pts-lbl">answered</div>`;
+                };
+                const avatarOf = (p, displayName, size) => {
+                    const defAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName.substring(0, 2).toUpperCase())}&background=10B981&color=fff&font-size=0.4&bold=true`;
+                    const avatarSrc = p.avatarUrl || defAvatar;
+                    return `<img class="glb-av" src="${avatarSrc}" style="width:${size}px; height:${size}px;" onerror="this.src='${defAvatar}'">`;
+                };
 
+                const podCard = (p, idx) => {
+                    const displayName = p.username || 'Student';
+                    const isFirst = idx === 0;
                     return `
-            <div style="display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem;
-                background:${p.isSelf ? 'rgba(16,185,129,0.08)' : 'var(--bg-card)'};
-                border:1px solid ${p.isSelf ? 'var(--accent)' : 'var(--border-color)'};
-                border-radius:14px; transition:0.2s;">
-                <div style="font-size:${idx < 3 ? '1.8rem' : '1rem'}; font-weight:800; min-width:36px; text-align:center; color:${idx === 0 ? '#F59E0B' : idx === 1 ? '#9CA3AF' : idx === 2 ? '#CD7F32' : 'var(--text-gray)'};">
-                    ${idx < 3 ? medals[idx] : '#' + (idx + 1)}
-                </div>
-                <img src="${avatarSrc}" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid ${p.isSelf ? 'var(--accent)' : 'var(--border-color)'};" onerror="this.src='${defAvatar}'">
-                <div style="flex:1;">
-                    <div style="font-weight:700; font-size:1rem; color:var(--text-light); display:flex; align-items:center;">
-                        ${displayName}
-                        ${p.isSelf ? '<span style="font-size:0.7rem; color:var(--accent); font-weight:600; margin-left:6px;">YOU</span>' : ''}
-                        ${(p.role === 'admin' || (window.isFullAdminUID && window.isFullAdminUID(p.uid)) || (displayName.toLowerCase() === 'mahmoud')) ? '<span class="admin-badge">ADMIN</span>' : ''}
-                    </div>
-                    <div style="font-size:0.8rem; color:var(--text-gray); margin-top:2px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                        <span style="color:#10B981; font-weight:600;">✔️ ${p.totalCorrect || 0} (+${p.totalCorrect || 0})</span>
-                        <span style="color:#EF4444; font-weight:600;">❌ ${p.totalWrong || 0} (-${p.totalWrong || 0})</span>
-                        <span>🎯 ${p.accuracy || 0}% acc</span>
-                    </div>
-                    ${(function () {
-                            const s = p.stats || {};
-                            const streak = s.longestStreak || 0;
-                            let bHTML = '';
-                            if (streak >= 3) {
-                                bHTML += `<span style="font-size:0.7rem; background:rgba(245,158,11,0.1); color:#F59E0B; padding:3px 8px; border-radius:999px; border:1px solid rgba(245,158,11,0.2); display:inline-flex; align-items:center; gap:4px;"><dotlottie-wc src="https://lottie.host/8d7319ea-25f7-4275-b6bc-e8c636f04c5e/InGvqqPW3T.lottie" style="width: 20px; height: 20px; transform: translateY(-3px); margin-left: -2px;" autoplay loop></dotlottie-wc> <span style="transform: translateY(-1px);">${streak}-Day Streak</span></span>`;
-                            }
-
-                            if ((p.points || 0) >= 500) {
-                                bHTML += `<span style="font-size:0.7rem; background:rgba(245,158,11,0.15); color:#F59E0B; padding:3px 8px; border-radius:999px; border:1px solid rgba(245,158,11,0.3);"><i class="ri-vip-crown-fill"></i> Points Master</span>`;
-                            } else if ((p.totalAnswered || 0) > 500 && (p.accuracy || 0) >= 80) {
-                                bHTML += `<span style="font-size:0.7rem; background:rgba(139,92,246,0.1); color:#8B5CF6; padding:3px 8px; border-radius:999px; border:1px solid rgba(139,92,246,0.2);"><i class="ri-vip-crown-fill"></i> Elite Scholar</span>`;
-                            }
-                            return bHTML ? `<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">${bHTML}</div>` : '';
-                        })()}
-                </div>
-                <div style="text-align:right;">${mainStat}</div>
+            <div class="glb-pod${isFirst ? ' is-first' : idx === 1 ? ' is-second' : ' is-third'}${p.isSelf ? ' is-self' : ''}">
+                ${isFirst ? crownSvg : ''}
+                <div class="glb-pod-rank">${rankLabel(idx)}</div>
+                ${avatarOf(p, displayName, isFirst ? 64 : 54)}
+                <div class="glb-pod-name">${nameLine(p, displayName)}</div>
+                ${badgeLine(p)}
+                <div class="glb-pod-pts">${mainStatOf(p)}</div>
             </div>`;
-                }).join('');
+                };
+
+                const listRow = (p, idx) => {
+                    const displayName = p.username || 'Student';
+                    return `
+            <div class="glb-row${p.isSelf ? ' is-self' : ''}">
+                <div class="glb-rank">${rankLabel(idx)}</div>
+                ${avatarOf(p, displayName, 40)}
+                <div class="glb-row-id">
+                    <div class="glb-name">${nameLine(p, displayName)}</div>
+                    ${badgeLine(p)}
+                </div>
+                <div class="glb-pts">${mainStatOf(p)}</div>
+            </div>`;
+                };
+
+                let html = '<div class="glb-podium">';
+                if (top[1]) html += podCard(top[1], 1);
+                html += podCard(top[0], 0);
+                if (top[2]) html += podCard(top[2], 2);
+                html += '</div>';
+
+                const rest = top.slice(3);
+                if (rest.length) {
+                    html += '<div class="glb-list">' + rest.map((p, i) => listRow(p, i + 3)).join('') + '</div>';
+                }
+
+                const selfIdx = top.findIndex(p => p.isSelf);
+                const isPts = type === 'points';
+                const unit = isPts ? 'pts' : 'answered';
+                if (selfIdx >= 0) {
+                    const me = top[selfIdx];
+                    const above = selfIdx > 0 ? top[selfIdx - 1] : null;
+                    const mine = isPts ? (me.points || 0) : (me.totalAnswered || 0);
+                    const theirs = above ? (isPts ? (above.points || 0) : (above.totalAnswered || 0)) : 0;
+                    const gap = above ? Math.max(1, theirs - mine + 1) : 0;
+                    html += `
+            <div class="glb-you">
+                <div class="glb-you-left">
+                    <span class="glb-you-badge">YOU</span>
+                    <span class="glb-you-rank">#${selfIdx + 1}</span>
+                    <span class="glb-you-sep">&middot;</span>
+                    <span class="glb-you-pts">${mine.toLocaleString()} ${unit}</span>
+                </div>
+                <div class="glb-you-need">${above ? `${gap} ${unit} to pass ${above.username || 'Student'}` : 'Top of the board'}</div>
+            </div>`;
+                } else if (window.currentUserId && top.length) {
+                    const myOwn = isPts ? (Number(AppState.points) || 0) : (Number(AppState.totalAnswered) || 0);
+                    const last = top[top.length - 1];
+                    const lastPts = isPts ? (last.points || 0) : (last.totalAnswered || 0);
+                    const gap = Math.max(1, lastPts - myOwn + 1);
+                    const cut = top.length >= 10 ? '#' + top.length : 'the board';
+                    html += `
+            <div class="glb-you">
+                <div class="glb-you-left">
+                    <span class="glb-you-badge">YOU</span>
+                    <span class="glb-you-pts">${myOwn.toLocaleString()} ${unit}</span>
+                </div>
+                <div class="glb-you-need">${myOwn >= lastPts ? 'Just outside the top ' + top.length : `${gap} ${unit} to reach ${cut}`}</div>
+            </div>`;
+                }
+
+                container.innerHTML = html;
             };
 
             const rawUserYear = String(AppState.year || '1').trim();
