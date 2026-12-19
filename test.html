@@ -1958,7 +1958,7 @@
             transform: translateX(5px);
         }
 
-        .option-btn:active:not(:disabled) {
+        .option-btn.asa-pressed:not(:disabled) {
             transform: translateX(5px) scale(0.98);
         }
 
@@ -2160,34 +2160,34 @@
             background: radial-gradient(circle, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.1) 65%, transparent 100%);
         }
 
-        .quiz-btn:active:not(:disabled),
-        .ai-explain-btn:active:not(:disabled),
-        .finish-quiz-btn:active:not(:disabled),
-        .btn-primary:active:not(:disabled),
-        .btn-secondary:active:not(:disabled),
-        .icon-action-btn:active:not(:disabled),
-        .action-icon-btn:active:not(:disabled),
-        .custom-btn:active:not(:disabled),
-        .tab-btn:active:not(:disabled) {
+        .quiz-btn.asa-pressed:not(:disabled),
+        .ai-explain-btn.asa-pressed:not(:disabled),
+        .finish-quiz-btn.asa-pressed:not(:disabled),
+        .btn-primary.asa-pressed:not(:disabled),
+        .btn-secondary.asa-pressed:not(:disabled),
+        .icon-action-btn.asa-pressed:not(:disabled),
+        .action-icon-btn.asa-pressed:not(:disabled),
+        .custom-btn.asa-pressed:not(:disabled),
+        .tab-btn.asa-pressed:not(:disabled) {
             transform: scale(0.96) !important;
             filter: brightness(0.9);
         }
 
-        .option-btn:active:not(:disabled) {
+        .option-btn.asa-pressed:not(:disabled) {
             transform: translateX(4px) scale(0.98) !important;
             filter: brightness(0.9);
         }
 
-        .quiz-btn:active:not(:disabled)::after,
-        .ai-explain-btn:active:not(:disabled)::after,
-        .finish-quiz-btn:active:not(:disabled)::after,
-        .btn-primary:active:not(:disabled)::after,
-        .btn-secondary:active:not(:disabled)::after,
-        .option-btn:active:not(:disabled)::after,
-        .icon-action-btn:active:not(:disabled)::after,
-        .action-icon-btn:active:not(:disabled)::after,
-        .custom-btn:active:not(:disabled)::after,
-        .tab-btn:active:not(:disabled)::after {
+        .quiz-btn.asa-pressed:not(:disabled)::after,
+        .ai-explain-btn.asa-pressed:not(:disabled)::after,
+        .finish-quiz-btn.asa-pressed:not(:disabled)::after,
+        .btn-primary.asa-pressed:not(:disabled)::after,
+        .btn-secondary.asa-pressed:not(:disabled)::after,
+        .option-btn.asa-pressed:not(:disabled)::after,
+        .icon-action-btn.asa-pressed:not(:disabled)::after,
+        .action-icon-btn.asa-pressed:not(:disabled)::after,
+        .custom-btn.asa-pressed:not(:disabled)::after,
+        .tab-btn.asa-pressed:not(:disabled)::after {
             width: 380px;
             height: 380px;
             opacity: 1;
@@ -6138,7 +6138,7 @@
             border-color: var(--accent-glow-subtle);
         }
 
-        .calc-sci-btn:active {
+        .calc-sci-btn.asa-pressed {
             transform: scale(0.95);
         }
 
@@ -6174,7 +6174,7 @@
             border-color: rgba(255, 255, 255, 0.22);
         }
 
-        .calc-key:active {
+        .calc-key.asa-pressed {
             transform: scale(0.94);
         }
 
@@ -6793,6 +6793,125 @@
             #view-leaderboard .glb-you { flex-direction: column; align-items: flex-start; gap: 6px; }
             #view-leaderboard .glb-you-need { margin-left: 0; text-align: left; }
         }
+
+        /* Press feedback — one system for every control. Visual only: no colour, radius, font or spacing changes. */
+        button,
+        .nav-item,
+        .nav-label,
+        .sidebar-logo-container,
+        [role="button"] {
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 180ms cubic-bezier(0.2, 0, 0.2, 1),
+                filter 180ms ease-out,
+                box-shadow 180ms ease-out,
+                opacity 180ms ease-out,
+                background-color 180ms ease-out,
+                background 180ms ease-out,
+                color 180ms ease-out,
+                border-color 180ms ease-out !important;
+        }
+
+        .sidebar-logo-container.asa-pressed {
+            transform: scale(0.97) !important;
+            filter: brightness(0.9);
+            transition-duration: 100ms;
+        }
+
+        button.asa-pressed:not(:disabled) {
+            transform: scale(0.96) !important;
+            filter: brightness(0.88);
+            transition-duration: 100ms;
+        }
+
+        .action-icon-btn.asa-pressed:not(:disabled),
+        .icon-btn.asa-pressed:not(:disabled),
+        .action-btn.asa-pressed:not(:disabled),
+        .modal-close.asa-pressed:not(:disabled),
+        .card-menu-btn.asa-pressed:not(:disabled),
+        .dock-btn.asa-pressed:not(:disabled) {
+            transform: scale(0.9) !important;
+        }
+
+        .calc-key.asa-pressed:not(:disabled),
+        .calc-sci-btn.asa-pressed:not(:disabled),
+        .calc-h-btn.asa-pressed:not(:disabled),
+        .calc-d-btn.asa-pressed:not(:disabled),
+        .key-fn.asa-pressed:not(:disabled),
+        .key-op.asa-pressed:not(:disabled) {
+            transform: scale(0.93) !important;
+        }
+
+        .nav-item.asa-pressed,
+        .nav-label.asa-pressed {
+            transform: scale(0.985) !important;
+            filter: brightness(0.9);
+            transition-duration: 100ms;
+        }
+
+        .nav-item.asa-pressed {
+            box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.45);
+        }
+
+        .nav-label.asa-pressed {
+            opacity: 1;
+        }
+
+        @media (hover: hover) {
+            .nav-item:hover.asa-pressed {
+                transform: translateX(4px) scale(0.985) !important;
+            }
+        }
+
+        /* quiet highlight from the press point on the nav rows */
+        .nav-item,
+        .nav-label {
+            position: relative;
+        }
+
+        .nav-item::after,
+        .nav-label::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%);
+            opacity: 0;
+            transition: opacity 200ms ease-out;
+            pointer-events: none;
+        }
+
+        .nav-item.asa-pressed::after,
+        .nav-label.asa-pressed::after {
+            opacity: 1;
+            transition: opacity 90ms ease-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            button.asa-pressed:not(:disabled),
+            .action-icon-btn.asa-pressed:not(:disabled),
+            .icon-btn.asa-pressed:not(:disabled),
+            .action-btn.asa-pressed:not(:disabled),
+            .modal-close.asa-pressed:not(:disabled),
+            .card-menu-btn.asa-pressed:not(:disabled),
+            .dock-btn.asa-pressed:not(:disabled),
+            .calc-key.asa-pressed:not(:disabled),
+            .calc-sci-btn.asa-pressed:not(:disabled),
+            .calc-h-btn.asa-pressed:not(:disabled),
+            .calc-d-btn.asa-pressed:not(:disabled),
+            .key-fn.asa-pressed:not(:disabled),
+            .key-op.asa-pressed:not(:disabled),
+            .nav-item.asa-pressed,
+            .nav-label.asa-pressed {
+                transform: none !important;
+                transition-duration: 0.01ms;
+            }
+
+            .nav-item::after,
+            .nav-label::after {
+                display: none;
+            }
+        }
+
     </style>
     <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.14/dist/dotlottie-wc.js" type="module"></script>
 </head>
@@ -29090,6 +29209,75 @@
         })();
 
     </script>
+    <script>
+        (function () {
+            try {
+                var PRESS_SEL = 'button, .nav-item, .nav-label, .sidebar-logo-container, [role="button"]';
+                var held = null;
+                var keyHeld = null;
+
+                function release() {
+                    if (held) { held.classList.remove('asa-pressed'); held = null; }
+                }
+
+                function press(el, x, y) {
+                    if (!el || el.disabled) return;
+                    if (typeof x === 'number' && typeof y === 'number') {
+                        var r = el.getBoundingClientRect();
+                        if (r.width && r.height) {
+                            el.style.setProperty('--mouse-x', (x - r.left) + 'px');
+                            el.style.setProperty('--mouse-y', (y - r.top) + 'px');
+                        }
+                    }
+                    if (held === el) return;
+                    release();
+                    el.classList.add('asa-pressed');
+                    held = el;
+                }
+
+                document.addEventListener('pointerdown', function (e) {
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    var el = e.target && e.target.closest ? e.target.closest(PRESS_SEL) : null;
+                    press(el, e.clientX, e.clientY);
+                }, true);
+
+                document.addEventListener('pointerup', release, true);
+                document.addEventListener('pointercancel', release, true);
+
+                document.addEventListener('pointermove', function (e) {
+                    if (!held) return;
+                    var r = held.getBoundingClientRect();
+                    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) release();
+                }, true);
+
+                document.addEventListener('pointerleave', function (e) {
+                    if (held && e.target === held) release();
+                }, true);
+
+                window.addEventListener('blur', release);
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+                    var el = e.target && e.target.closest ? e.target.closest(PRESS_SEL) : null;
+                    if (!el || el.disabled) return;
+                    if (keyHeld && keyHeld !== el) { keyHeld.classList.remove('asa-pressed'); keyHeld = null; }
+                    keyHeld = el;
+                    if (held !== el) {
+                        release();
+                        el.classList.add('asa-pressed');
+                        held = el;
+                    }
+                }, true);
+
+                document.addEventListener('keyup', function (e) {
+                    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+                    if (keyHeld) { keyHeld.classList.remove('asa-pressed'); keyHeld = null; }
+                    release();
+                }, true);
+            } catch (err) { }
+        })();
+    </script>
+
 </body>
 
 </html>
