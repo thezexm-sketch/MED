@@ -10220,6 +10220,7 @@
                     if (data.year !== undefined && AppState.year !== data.year) {
                         AppState.year = data.year || '1';
                         localStorage.setItem('medStorm_year', AppState.year);
+                        window.currentPracticalYear = String(AppState.year);
                         if (window.syncProfileYearUI) window.syncProfileYearUI(AppState.year);
                         changed = true;
                     }
@@ -10491,6 +10492,7 @@
                     localStorage.setItem('medStorm_isTerm1Active', AppState.isTerm1Active);
                     localStorage.setItem('medStorm_isTerm2Active', AppState.isTerm2Active);
                     localStorage.setItem('medStorm_year', AppState.year);
+                    window.currentPracticalYear = String(AppState.year);
                     if (window.syncProfileYearUI) window.syncProfileYearUI(AppState.year);
                     if (window.updateSubscriptionBadge) window.updateSubscriptionBadge();
 
@@ -19974,7 +19976,7 @@
         }
 
         function startPracticalSession(type = 'parasitology', forceRestart = false) {
-            const curYear = String(window.currentPracticalYear || (AppState && AppState.year) || localStorage.getItem('medStorm_year') || '1');
+            const curYear = String((AppState && AppState.year) || window.currentPracticalYear || localStorage.getItem('medStorm_year') || '1');
             const isBio = (type === 'bio' || type === 'biochemistry' || type === 'found_bio' || type === 'blood_bio' || type === 'git_bio');
             const isHisto = (type === 'histo' || type === 'histology' || type === 'found_histo' || type === 'blood_histo' || type === 'git_histo');
             const isPhysio = (type === 'physio' || type === 'physiology' || type === 'found_physio' || type === 'blood_physio' || type === 'git_physio');
@@ -19984,7 +19986,7 @@
             const isFoundType = (type.startsWith('found_'));
             const isBloodType = (type.startsWith('blood_'));
             const isGitType = (type.startsWith('git_'));
-            const isYear1Target = (curYear === '1' || isFoundType || isBloodType);
+            const isYear1Target = (isFoundType || isBloodType || (curYear === '1' && !isGitType));
 
             const isYear1 = (isBio || isHisto || isPhysio || isAnatomy);
             const isYear2 = (isBio || isHisto || isPhysio || isAnatomy || isAtlas);
