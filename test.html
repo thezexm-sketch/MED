@@ -29557,7 +29557,7 @@
         // and stays silent on any error.
         (function () {
             var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
-            var SHOW_ABOVE = 5;                 // badge stays hidden at 5 or fewer
+            var SHOW_ABOVE = 0;                 // badge appears from one signed-in session
             var STALE_MS = 30 * 60 * 1000;      // safety net if an onDisconnect removal is missed
 
             function render(count) {
