@@ -28788,6 +28788,7 @@
             var dbMod = null;
             var rtdb = null;
             var presenceAttached = false;
+            var presenceWatching = false;
 
             function isSuper(uid) {
                 return !!(uid && typeof window.isSuperAdminUID === "function" && window.isSuperAdminUID(uid));
@@ -28845,8 +28846,8 @@
             }
 
             function watchPresence() {
-                if (rtdb || !dbMod) return;
-                rtdb = dbMod.getDatabase(window._asaFirebaseApp);
+                if (presenceWatching || !rtdb || !dbMod) return;
+                presenceWatching = true;
                 dbMod.onValue(dbMod.ref(rtdb, "presence"), function (snap) {
                     var now = Date.now(), count = 0;
                     snap.forEach(function (child) {
@@ -28882,6 +28883,7 @@
                     var app = appMod.getApps && appMod.getApps()[0];
                     if (!app) return;                       // page has no Firebase app: stay silent
                     window._asaFirebaseApp = app;
+                    rtdb = dbMod.getDatabase(app);
                     var auth = authMod.getAuth(app);
                     authMod.onAuthStateChanged(auth, function (user) {
                         myUid = user ? user.uid : null;
