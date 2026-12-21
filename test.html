@@ -29593,7 +29593,7 @@
                         dbMod.onValue(dbMod.ref(rtdb, ".info/connected"), function (snap) {
                             if (snap.val() !== true) return;
                             dbMod.onDisconnect(myRef).remove().then(function () {
-                                return dbMod.set(myRef, dbMod.ServerValue.TIMESTAMP);
+                                return dbMod.set(myRef, dbMod.serverTimestamp());
                             }).catch(function () { });
                         });
                         dbMod.onValue(dbMod.ref(rtdb, "presence"), function (snap) {
