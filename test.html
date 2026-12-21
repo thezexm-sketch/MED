@@ -493,6 +493,54 @@
             transform: scale(1.1);
         }
 
+        /* "Online now" presence pill (Firebase Realtime Database, test.html only) */
+        .online-now-badge {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-gray);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 20px;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .online-now-dot {
+            width: 7px;
+            height: 7px;
+            min-width: 7px;
+            border-radius: 50%;
+            background: #10B981;
+            animation: onlineNowPulse 2.4s ease-out infinite;
+        }
+
+        @keyframes onlineNowPulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @media (max-width: 768px) {
+            .online-now-badge {
+                padding: 5px 9px;
+                font-size: 0.72rem;
+            }
+
+            .online-now-label {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .online-now-dot {
+                animation: none;
+            }
+        }
+
         .telegram-btn {
             text-decoration: none;
             background: linear-gradient(135deg, #2AABEE, #229ED9);
@@ -7576,6 +7624,11 @@
                     <span class="telegram-txt">Join Telegram!</span>
                 </a>
 
+                <div id="online-now-badge" class="online-now-badge" title="Students on the site right now">
+                    <span class="online-now-dot"></span>
+                    <span id="online-now-count">0</span><span class="online-now-label">&nbsp;online now</span>
+                </div>
+
                 <div class="sync-status-indicator"
                     onclick="if (window.syncWithCloud) window.syncWithCloud(true); else if (window.flushSync) window.flushSync();"
                     style="display: none; align-items: center; gap: 6px; font-size: 0.8rem; color: #10B981; background: rgba(16, 185, 129, 0.1); padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.2); font-weight: 600; cursor: pointer; transition: all 0.2s ease; user-select: none;"
@@ -9236,6 +9289,7 @@
             apiKey: "AIzaSyC7UzVIsD8R9wvBJSFzLrON0WqPH5_MSo8",
             authDomain: "medstorm-63475.firebaseapp.com",
             projectId: "medstorm-63475",
+            databaseURL: "https://medstorm-63475-default-rtdb.firebaseio.com",
             storageBucket: "medstorm-63475.firebasestorage.app",
             messagingSenderId: "857983887711",
             appId: "1:857983887711:web:981274bfdd5038cc89aeea"
@@ -29493,6 +29547,77 @@
                     release();
                 }, true);
             } catch (err) { }
+        })();
+    </script>
+
+    <script type="module">
+        // "N online now" badge: Firebase Realtime Database presence only.
+        // No Firestore reads or writes. One RTDB connection per open page, onDisconnect removes
+        // the entry, one small listener counts the entries. Loads after the page is interactive
+        // and stays silent on any error.
+        (function () {
+            var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
+            var SHOW_ABOVE = 5;                 // badge stays hidden at 5 or fewer
+            var STALE_MS = 30 * 60 * 1000;      // safety net if an onDisconnect removal is missed
+
+            function render(count) {
+                var badge = document.getElementById("online-now-badge");
+                var num = document.getElementById("online-now-count");
+                if (!badge || !num) return;
+                if (count > SHOW_ABOVE) {
+                    num.textContent = String(count);
+                    badge.style.display = "inline-flex";
+                } else {
+                    badge.style.display = "none";
+                }
+            }
+
+            function start() {
+                Promise.all([
+                    import(SDK + "firebase-app.js"),
+                    import(SDK + "firebase-auth.js"),
+                    import(SDK + "firebase-database.js")
+                ]).then(function (mods) {
+                    var appMod = mods[0], authMod = mods[1], dbMod = mods[2];
+                    var app = appMod.getApps && appMod.getApps()[0];
+                    if (!app) return;                       // page has no Firebase app: stay silent
+                    var auth = authMod.getAuth(app);
+                    var rtdb = dbMod.getDatabase(app);
+                    var attached = false;
+
+                    function attachPresence() {
+                        if (attached) return;
+                        attached = true;
+                        var sessionId = "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+                        var myRef = dbMod.ref(rtdb, "presence/" + sessionId);
+                        dbMod.onValue(dbMod.ref(rtdb, ".info/connected"), function (snap) {
+                            if (snap.val() !== true) return;
+                            dbMod.onDisconnect(myRef).remove().then(function () {
+                                return dbMod.set(myRef, dbMod.ServerValue.TIMESTAMP);
+                            }).catch(function () { });
+                        });
+                        dbMod.onValue(dbMod.ref(rtdb, "presence"), function (snap) {
+                            var now = Date.now(), count = 0;
+                            snap.forEach(function (child) {
+                                var t = child.val();
+                                if (typeof t === "number" && now - t < STALE_MS) count++;
+                            });
+                            render(count);
+                        });
+                    }
+
+                    authMod.onAuthStateChanged(auth, function (user) {
+                        if (user) attachPresence();
+                    });
+                    if (auth.currentUser) attachPresence();
+                }).catch(function () { });
+            }
+
+            function schedule() {
+                window.setTimeout(start, 700);
+            }
+            if (document.readyState === "complete") schedule();
+            else window.addEventListener("load", schedule, { once: true });
         })();
     </script>
 
