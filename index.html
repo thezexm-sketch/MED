@@ -28777,7 +28777,7 @@
         // badge is only built and shown while the admin panel view is open.
         (function () {
             var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
-            var SHOW_ABOVE = 1;                 // badge stays hidden at 1 or fewer online
+            var SHOW_ABOVE = 0;                 // show from 1 online up (super-admin-only badge)
             var STALE_MS = 30 * 60 * 1000;      // safety net if an onDisconnect removal is missed
 
             var myUid = null;
