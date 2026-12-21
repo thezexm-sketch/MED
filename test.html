@@ -29588,7 +29588,7 @@
                     function attachPresence() {
                         if (attached) return;
                         attached = true;
-                        var sessionId = "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+                        var sessionId = myUid + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
                         var myRef = dbMod.ref(rtdb, "presence/" + sessionId);
                         dbMod.onValue(dbMod.ref(rtdb, ".info/connected"), function (snap) {
                             if (snap.val() !== true) return;
