@@ -28917,6 +28917,10 @@
                 if (!expr || !expr.trim()) return 0;
                 let s = expr.trim();
 
+                // Implicit multiplication on the raw input: ")(" -> ")*(" and "3(" -> "3*("
+                s = s.replace(/\)\s*\(/g, ')*(');
+                s = s.replace(/(\d|\))\s*\(/g, '$1*(');
+
                 // Replace symbols
                 s = s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
                 s = s.replace(/Ans/gi, `(${ans})`);
@@ -28945,6 +28949,9 @@
 
                 // Percentage
                 s = s.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+
+                // Drop a dangling operator before evaluating (e.g. "5 +")
+                s = s.replace(/[\+\-\*\/\^]+\s*$/, '').trim();
 
                 // Auto-close missing parentheses
                 const openCount = (s.match(/\(/g) || []).length;
@@ -29049,12 +29056,20 @@
             window.toggleQuizCalculator = function (forceState) {
                 const els = getEls();
                 if (!els.calc) return;
-                const isCurrentlyOpen = els.calc.style.display !== 'none' || (els.pill && els.pill.style.display !== 'none');
-                const willOpen = typeof forceState === 'boolean' ? forceState : !isCurrentlyOpen;
-                if (willOpen) {
+                const calcVisible = els.calc.style.display !== 'none';
+                const pillVisible = !!(els.pill && els.pill.style.display !== 'none');
+                if (typeof forceState === 'boolean') {
+                    if (forceState) openQuizCalculator();
+                    else closeQuizCalculator();
+                    return;
+                }
+                // Minimized: the button brings the calculator back instead of closing it
+                if (pillVisible && !calcVisible) {
                     openQuizCalculator();
-                } else {
+                } else if (calcVisible) {
                     closeQuizCalculator();
+                } else {
+                    openQuizCalculator();
                 }
             };
 
@@ -29196,6 +29211,7 @@
             }
 
             window.calcInputDigit = function (digit) {
+                if (isNewInput && /=\s*$/.test(calcExpression)) calcExpression = '';
                 if (isNewInput || calcCurrentVal === '0') {
                     calcCurrentVal = String(digit);
                     isNewInput = false;
@@ -29208,6 +29224,7 @@
             };
 
             window.calcInputDot = function () {
+                if (isNewInput && /=\s*$/.test(calcExpression)) calcExpression = '';
                 if (isNewInput) {
                     calcCurrentVal = '0.';
                     isNewInput = false;
@@ -29218,16 +29235,25 @@
             };
 
             window.calcInputOp = function (op) {
-                if (!isNewInput || calcExpression === '') {
+                if (!isNewInput) {
                     calcExpression += (calcExpression.endsWith(' ') || calcExpression === '' ? '' : ' ') + calcCurrentVal + ' ' + op + ' ';
-                } else {
+                } else if (calcExpression.trim() === '') {
+                    calcExpression = calcCurrentVal + ' ' + op + ' ';
+                } else if (/=\s*$/.test(calcExpression)) {
+                    // Chain a new operation onto the previous result
+                    calcExpression = calcCurrentVal + ' ' + op + ' ';
+                } else if (/[\+\−\×\÷\^]\s*$/.test(calcExpression)) {
                     calcExpression = calcExpression.replace(/[\+\−\×\÷\^]\s*$/, op + ' ');
+                } else {
+                    // Expression ends with a closing bracket: append the operator instead of dropping it
+                    calcExpression += (calcExpression.endsWith(' ') ? '' : ' ') + op + ' ';
                 }
                 isNewInput = true;
                 updateDisplay();
             };
 
             window.calcInputFn = function (fn) {
+                if (isNewInput && /=\s*$/.test(calcExpression)) calcExpression = '';
                 if (fn === 'sqrt') {
                     if (calcCurrentVal !== '0' && !isNewInput) {
                         calcCurrentVal = `√(${calcCurrentVal})`;
