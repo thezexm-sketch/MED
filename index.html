@@ -489,7 +489,7 @@
             border: 1px solid var(--border-color);
         }
 
-        /* "Online now" presence pill: admin panel only, super admins only.
+        /* "Online now" presence pill: admin panel only, and only for the owner's account.
            Firebase Realtime Database presence; no Firestore reads or writes. */
         .online-now-badge {
             display: none;
@@ -28770,14 +28770,14 @@
 
     </script>
     <script type="module">
-        // "N online now" badge: admin panel only, and only for a super admin.
+        // "N online now" badge: admin panel only, and only for the owner's account.
         // Firebase Realtime Database presence only - no Firestore reads or writes.
         // Every signed-in page writes one presence entry (onDisconnect removes it);
-        // only a super admin listens to the presence node and sees the count, and the
+        // only the owner's uid listens to the presence node and sees the count, and the
         // badge is only built and shown while the admin panel view is open.
         (function () {
             var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
-            var SHOW_ABOVE = 0;                 // show from 1 online up (super-admin-only badge)
+            var SHOW_ABOVE = 0;                 // show from 1 online up (owner-only badge)
             var STALE_MS = 30 * 60 * 1000;      // safety net if an onDisconnect removal is missed
 
             var myUid = null;
@@ -28790,8 +28790,10 @@
             var presenceAttached = false;
             var presenceWatching = false;
 
-            function isSuper(uid) {
-                return !!(uid && typeof window.isSuperAdminUID === "function" && window.isSuperAdminUID(uid));
+            var OWNER_UID = "6fkQvfQYN4WvOIbcbBuWivqVvtd2";   // badge + /presence read: owner only
+
+            function isOwner(uid) {
+                return !!uid && uid === OWNER_UID;
             }
 
             function adminPanelOpen() {
@@ -28823,7 +28825,7 @@
             }
 
             function render() {
-                if (!isSuper(myUid)) { removeBadge(); return; }
+                if (!isOwner(myUid)) { removeBadge(); return; }
                 if (!adminPanelOpen()) {
                     if (badgeEl) badgeEl.style.display = "none";
                     return;
@@ -28889,7 +28891,7 @@
                         myUid = user ? user.uid : null;
                         if (user) {
                             writePresence();
-                            if (isSuper(myUid)) watchPresence();
+                            if (isOwner(myUid)) watchPresence();
                         }
                         render();
                     });

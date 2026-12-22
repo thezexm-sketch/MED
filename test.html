@@ -29553,17 +29553,30 @@
     <script type="module">
         // "N online now" badge: Firebase Realtime Database presence only.
         // No Firestore reads or writes. One RTDB connection per open page, onDisconnect removes
-        // the entry, one small listener counts the entries. Loads after the page is interactive
-        // and stays silent on any error.
+        // the entry. The badge and the /presence read are for the owner's account only; every
+        // signed-in page still writes its own presence entry. Loads after the page is
+        // interactive and stays silent on any error.
         (function () {
             var SDK = "https://www.gstatic.com/firebasejs/10.8.0/";
             var SHOW_ABOVE = 0;                 // badge appears from one signed-in session
             var STALE_MS = 30 * 60 * 1000;      // safety net if an onDisconnect removal is missed
+            var OWNER_UID = "6fkQvfQYN4WvOIbcbBuWivqVvtd2";   // badge + /presence read: owner only
+            var myUid = null;
+
+            function isOwner(uid) {
+                return !!uid && uid === OWNER_UID;
+            }
+
+            function hideBadge() {
+                var badge = document.getElementById("online-now-badge");
+                if (badge) badge.style.display = "none";
+            }
 
             function render(count) {
                 var badge = document.getElementById("online-now-badge");
                 var num = document.getElementById("online-now-count");
                 if (!badge || !num) return;
+                if (!isOwner(myUid)) { badge.style.display = "none"; return; }
                 if (count > SHOW_ABOVE) {
                     num.textContent = String(count);
                     badge.style.display = "inline-flex";
@@ -29585,8 +29598,10 @@
                     var rtdb = dbMod.getDatabase(app);
                     var attached = false;
 
-                    function attachPresence() {
+                    function attachPresence(user) {
                         if (attached) return;
+                        myUid = user && user.uid ? user.uid : null;
+                        if (!myUid) return;
                         attached = true;
                         var sessionId = myUid + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
                         var myRef = dbMod.ref(rtdb, "presence/" + sessionId);
@@ -29596,6 +29611,7 @@
                                 return dbMod.set(myRef, dbMod.serverTimestamp());
                             }).catch(function () { });
                         });
+                        if (!isOwner(myUid)) return;   // the count and the badge are owner-only
                         dbMod.onValue(dbMod.ref(rtdb, "presence"), function (snap) {
                             var now = Date.now(), count = 0;
                             snap.forEach(function (child) {
@@ -29607,9 +29623,10 @@
                     }
 
                     authMod.onAuthStateChanged(auth, function (user) {
-                        if (user) attachPresence();
+                        if (user) attachPresence(user);
+                        else { myUid = null; hideBadge(); }
                     });
-                    if (auth.currentUser) attachPresence();
+                    if (auth.currentUser) attachPresence(auth.currentUser);
                 }).catch(function () { });
             }
 
