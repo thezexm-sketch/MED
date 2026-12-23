@@ -766,17 +766,17 @@ import {
             var myT = myTotal || 0, opT = opp.total || 0;
             var myPct = myT ? myScore / myT : 0;
             var opPct = opT ? (opp.score || 0) / opT : 0;
-            var res;
+            var who;
             if (myScore !== (opp.score == null ? -1 : opp.score) && myT === opT) {
-                res = myScore > opp.score ? 'me' : 'them';
+                who = myScore > opp.score ? 'me' : 'them';
             } else if (myPct !== opPct) {
-                res = myPct > opPct ? 'me' : 'them';
+                who = myPct > opPct ? 'me' : 'them';
             } else if (mySec != null && opp.secs != null && mySec !== opp.secs) {
-                res = mySec < opp.secs ? 'me' : 'them';
+                who = mySec < opp.secs ? 'me' : 'them';
             } else {
-                res = 'draw';
+                who = 'draw';
             }
-            head = res === 'draw' ? '🤝 It is a draw' : (res === 'me' ? '🏆 You win!' : ('🏆 ' + esc(oppName) + ' wins'));
+            head = who === 'draw' ? '🤝 It is a draw' : (who === 'me' ? '🏆 You win!' : ('🏆 ' + esc(oppName) + ' wins'));
             note = RULE;
         } else if (st.finished) {
             head = '⏳ Waiting for ' + esc(oppName) + '…';
