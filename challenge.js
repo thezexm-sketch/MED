@@ -94,6 +94,42 @@ import {
         return (e && e.message) || 'Something went wrong.';
     }
 
+    /* ---------------- challenge-only solved set ---------------- */
+
+    // Small stable key for a question: its Firestore id when it has one, else a
+    // short hash of the text, so the stored list stays tiny.
+    function hash32(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0).toString(36);
+    }
+    function keyOf(q) {
+        if (!q) return '';
+        if (q.id) return String(q.id);
+        return 'h' + hash32(String(q.q || ''));
+    }
+
+    var SOLVED_CAP = 800;   // per module, oldest dropped first
+
+    async function loadSolvedSet(mod) {
+        st.solvedMod = mod;
+        st.solved = null;
+        try {
+            var snap = await getDoc(userRef(uid()));
+            var d = snap.exists() ? snap.data() : {};
+            var map = d.challengeSolved || {};
+            var arr = Array.isArray(map[mod]) ? map[mod] : [];
+            st.solved = new Set(arr.map(String));
+            st.solvedArr = arr.map(String);
+        } catch (e) { st.solved = new Set(); st.solvedArr = []; }
+        return st.solved;
+    }
+
+    function inSolved(q) {
+        if (!st.solved || !st.solved.size) return false;
+        return st.solved.has(keyOf(q));
+    }
+
     /* ---------------- question pool ---------------- */
 
     function moduleData(mod) {
@@ -121,10 +157,10 @@ import {
         });
         return out;
     }
-    function poolFor(mod, topics) {
+    function poolFor(mod, topics, skipSolved) {
         var d = moduleData(mod);
         if (!d) return [];
-        var ok = function (q) { return q && q.q; };
+        var ok = function (q) { return q && q.q && !(skipSolved && inSolved(q)); };
         if (Array.isArray(d)) return d.filter(ok);
         if (!topics || !topics.length) {
             return window.extractAllQuestions ? window.extractAllQuestions(d).filter(ok) : [];
@@ -367,6 +403,8 @@ import {
     async function pickModule(mod) {
         if (!uid()) { toast('Sign in first.', 'error'); return; }
         window.__chCreating = true;
+        await loadSolvedSet(mod);
+        window.__chPoolFilterFn = function (q) { return !inSolved(q); };
         window.__chAllQuestions = true;   // a challenge offers the whole pool, not only what I have not solved
         armFlagGuard();
         try {
@@ -382,11 +420,11 @@ import {
         var iv = setInterval(function () {
             var m = $('start-modal');
             if (!m || !m.classList.contains('active')) {
-                if (!window.__chCreating) window.__chAllQuestions = false;
+                if (!window.__chCreating) { window.__chAllQuestions = false; window.__chPoolFilterFn = null; }
                 clearInterval(iv);
             }
         }, 500);
-        setTimeout(function () { clearInterval(iv); if (!window.__chCreating) window.__chAllQuestions = false; }, 180000);
+        setTimeout(function () { clearInterval(iv); if (!window.__chCreating) { window.__chAllQuestions = false; window.__chPoolFilterFn = null; } }, 180000);
     }
 
     // Called from the site's own Start Solving button while __chCreating is set.
@@ -416,7 +454,7 @@ import {
         showChallengeView();
         try {
             if (!(await ensureModule(mod))) throw new Error('Could not load ' + mod + ' questions.');
-            var pool = poolFor(mod, topics);
+            var pool = poolFor(mod, topics, true);
             if (pool.length < 3) throw new Error('Not enough questions in that selection.');
             var picked = pickQuestions(pool, Math.min(count, pool.length), Math.floor(Math.random() * 2147483000));
             var keys = picked.map(function (q) { return String(q.id || q.q); });
@@ -699,6 +737,23 @@ import {
         st.mySeconds = seconds;
         renderBar();
         var patch = {};
+        try {
+            var S = window._getInternalSession ? window._getInternalSession() : null;
+            var mod = st.cfg && st.cfg.module;
+            if (S && mod && Array.isArray(S.queue) && Array.isArray(S.answers)) {
+                var mine = st.solved ? Array.from(st.solved) : [];
+                var seen = {};
+                mine.forEach(function (k) { seen[k] = 1; });
+                S.queue.forEach(function (q, i) {
+                    if (S.answers[i] === null || S.answers[i] === -1) return;
+                    var k = keyOf(q);
+                    if (k && !seen[k]) { seen[k] = 1; mine.push(k); }
+                });
+                if (mine.length > SOLVED_CAP) mine = mine.slice(mine.length - SOLVED_CAP);
+                st.solved = new Set(mine);
+                patch['challengeSolved.' + mod] = mine;
+            }
+        } catch (e) { }
         if (st.role === 'host') {
             patch = {
                 'challenge.status': 'done',

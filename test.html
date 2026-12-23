@@ -14678,8 +14678,12 @@
 
         // Challenge races ignore the solver's own progress: a challenge offers the whole pool.
         function chPoolFilter(list, isMistakes) {
-            if (window.__chAllQuestions && !isMistakes) return list;
-            return isMistakes ? list.filter(q => getQuestionStatus(q) === 'wrong') : list.filter(q => !getQuestionStatus(q));
+            if (isMistakes) return list.filter(q => getQuestionStatus(q) === 'wrong');
+            if (window.__chAllQuestions) {
+                var f = window.__chPoolFilterFn;
+                return f ? list.filter(f) : list;
+            }
+            return list.filter(q => !getQuestionStatus(q));
         }
 
         async function openStartModal(modName, isMistakes, autoExpandGroupKey, skipInProgressPrompt = false) {
@@ -29680,7 +29684,7 @@
         })();
     </script>
 
-<script type="module" src="challenge.js?v=11"></script>
+<script type="module" src="challenge.js?v=12"></script>
 </body>
 
 </html>
