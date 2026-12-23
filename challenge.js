@@ -150,8 +150,15 @@ import {
         };
     }
     // Same seed and same pool on both phones => same questions in the same order.
+    // The pool is sorted by a stable key first, because two devices can hold the
+    // same module in a different key order (fresh fetch vs browser cache).
     function pickQuestions(pool, n, seed) {
-        var a = pool.slice(), rnd = mulberry32(seed >>> 0);
+        var a = pool.slice().sort(function (x, y) {
+            var kx = String((x && x.q) || '');
+            var ky = String((y && y.q) || '');
+            return kx < ky ? -1 : (kx > ky ? 1 : 0);
+        });
+        var rnd = mulberry32(seed >>> 0);
         for (var i = a.length - 1; i > 0; i--) {
             var j = Math.floor(rnd() * (i + 1));
             var t = a[i]; a[i] = a[j]; a[j] = t;
