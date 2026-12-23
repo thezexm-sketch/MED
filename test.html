@@ -14177,6 +14177,7 @@
         function saveInProgressExamLocal(isTimerTickOnly = false) {
             try {
                 if (!Session || Session.reviewing || Session.isSinglePreview) return;
+                if (Session.isChallenge) return;   // challenge races are never saved as resumable exams
                 if (!Array.isArray(Session.queue) || Session.queue.length === 0 || !Session.module) return;
                 const quizView = document.getElementById('view-quiz');
                 if (!quizView || !quizView.classList.contains('active')) return;
@@ -29675,6 +29676,7 @@
         })();
     </script>
 
+<script type="module" src="challenge.js?v=1"></script>
 </body>
 
 </html>
