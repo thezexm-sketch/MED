@@ -450,12 +450,14 @@ import {
             try {
                 var q = query(collection(window.db, 'users'), where('challengeGuest.code', '==', st.code), limit(1));
                 var snap = await getDocs(q);
-                if (!snap.empty && snap.docs[0].id !== uid()) {
-                    var g = snap.docs[0].data().challengeGuest || {};
-                    if (g.code && g.code !== st.code) { /* not ours */ }
-                    else if (g.joinedAt && Date.now() - tsMs(g.joinedAt) > EXPIRY_MS) { /* stale, keep waiting */ }
-                    else {
-                        st.cfg.guestUid = snap.docs[0].id;
+                if (!snap.empty) {
+                    var gdoc = snap.docs[0];
+                    var g = gdoc.data().challengeGuest || {};
+                    var mine = gdoc.id === uid();
+                    var ours = g.code === st.code && g.hostUid === uid();
+                    var stale = g.joinedAt ? (Date.now() - tsMs(g.joinedAt) > EXPIRY_MS) : false;
+                    if (!mine && ours && !stale) {
+                        st.cfg.guestUid = gdoc.id;
                         st.cfg.guestName = g.guestName || 'Your friend';
                         toast(st.cfg.guestName + ' joined — starting…');
                         beginCountdown(Date.now() + START_DELAY_MS);
@@ -714,6 +716,12 @@ import {
     async function pollOpponent(triesLeft) {
         if (!st.cfg) return;
         var oppUid = st.role === 'host' ? st.cfg.guestUid : st.cfg.hostUid;
+        if (!oppUid && st.role === 'host') {
+            try {
+                var qs = await getDocs(query(collection(window.db, 'users'), where('challengeGuest.code', '==', st.code), limit(1)));
+                if (!qs.empty) { oppUid = qs.docs[0].id; st.cfg.guestUid = oppUid; st.cfg.guestName = (qs.docs[0].data().challengeGuest || {}).guestName || st.cfg.guestName; }
+            } catch (e) { }
+        }
         if (!oppUid) { renderResult(); return; }
         try {
             var snap = await getDoc(userRef(oppUid));
