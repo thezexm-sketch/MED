@@ -660,6 +660,7 @@ import {
     async function startExam() {
         if (st.started || !st.cfg) return;
         var c = st.cfg, mod = c.module;
+        if (!st.solved) { try { await loadSolvedSet(mod); } catch (e) { } }
         if (!(await ensureModule(mod))) { toast('Could not load the questions for this challenge.', 'error'); return; }
         var qs = resolveKeys(mod, c);
         if (!qs.length) {
@@ -755,7 +756,7 @@ import {
             }
         } catch (e) { }
         if (st.role === 'host') {
-            patch = {
+            Object.assign(patch, {
                 'challenge.status': 'done',
                 'challenge.hostScore': score,
                 'challenge.hostTotal': total,
@@ -763,15 +764,15 @@ import {
                 'challenge.hostFinishedAt': serverTimestamp(),
                 'challenge.guestUid': st.cfg.guestUid || null,
                 'challenge.guestName': st.cfg.guestName || null
-            };
+            });
         } else {
-            patch = {
+            Object.assign(patch, {
                 'challengeGuest.status': 'done',
                 'challengeGuest.guestScore': score,
                 'challengeGuest.guestTotal': total,
                 'challengeGuest.guestSeconds': Math.round(seconds || 0),
                 'challengeGuest.guestFinishedAt': serverTimestamp()
-            };
+            });
         }
         try { await updateDoc(userRef(uid()), patch); } catch (e) { console.warn('[challenge] result write failed', e); }
         try { renderResult(); } catch (e) { }
