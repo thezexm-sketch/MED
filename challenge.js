@@ -141,6 +141,22 @@ import {
         });
         return out;
     }
+    // Turn the host's stored keys back into the same questions, in the same order.
+    function resolveKeys(mod, c) {
+        var pool = poolFor(mod, c.topics);
+        var byKey = {};
+        pool.forEach(function (q) { if (q && q.q) byKey[String(q.id || q.q)] = q; });
+        var out = [];
+        if (c.keys && c.keys.length) {
+            c.keys.forEach(function (k) { var q = byKey[String(k)]; if (q) out.push(q); });
+        }
+        if (!out.length) {
+            var n = Math.min(c.count || pool.length, pool.length);
+            out = pickQuestions(pool, n, c.seed || 1);
+        }
+        return out;
+    }
+
     function mulberry32(a) {
         return function () {
             a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -386,22 +402,26 @@ import {
             if (!(await ensureModule(mod))) throw new Error('Could not load ' + mod + ' questions.');
             var pool = poolFor(mod, topics);
             if (pool.length < 3) throw new Error('Not enough questions in that selection.');
-            await createChallenge(mod, topics, Math.min(count, pool.length), limit);
+            var picked = pickQuestions(pool, Math.min(count, pool.length), Math.floor(Math.random() * 2147483000));
+            var keys = picked.map(function (q) { return String(q.id || q.q); });
+            var seed = Math.floor(Math.random() * 2147483000);
+            await createChallenge(mod, topics, keys.length, limit, keys, seed);
         } catch (e) {
             toast(errText(e), 'error');
             renderPage();
         }
     }
 
-    async function createChallenge(mod, topics, count, timeLimit) {
+    async function createChallenge(mod, topics, count, timeLimit, keys, seed) {
         var code = newCode();
         var cfg = {
             code: code,
             module: mod,
             topics: topics || [],
             count: count,
+            keys: keys || [],
             timeLimit: timeLimit || 0,
-            seed: Math.floor(Math.random() * 2147483000),
+            seed: seed || Math.floor(Math.random() * 2147483000),
             createdAt: Date.now(),
             hostUid: uid(),
             hostName: uname(),
@@ -430,9 +450,10 @@ import {
             try {
                 var q = query(collection(window.db, 'users'), where('challengeGuest.code', '==', st.code), limit(1));
                 var snap = await getDocs(q);
-                if (!snap.empty) {
+                if (!snap.empty && snap.docs[0].id !== uid()) {
                     var g = snap.docs[0].data().challengeGuest || {};
-                    if (g.joinedAt && Date.now() - tsMs(g.joinedAt) > EXPIRY_MS) { /* stale, keep waiting */ }
+                    if (g.code && g.code !== st.code) { /* not ours */ }
+                    else if (g.joinedAt && Date.now() - tsMs(g.joinedAt) > EXPIRY_MS) { /* stale, keep waiting */ }
                     else {
                         st.cfg.guestUid = snap.docs[0].id;
                         st.cfg.guestName = g.guestName || 'Your friend';
@@ -584,10 +605,13 @@ import {
         if (st.started || !st.cfg) return;
         var c = st.cfg, mod = c.module;
         if (!(await ensureModule(mod))) { toast('Could not load the questions for this challenge.', 'error'); return; }
-        var pool = poolFor(mod, c.topics);
-        if (!pool.length) { toast('No questions available for this challenge.', 'error'); return; }
-        var n = Math.min(c.count || pool.length, pool.length);
-        var qs = pickQuestions(pool, n, c.seed || 1);
+        var qs = resolveKeys(mod, c);
+        if (!qs.length) {
+            // one forced refresh in case this device holds an older copy of the module
+            try { if (window.fetchSingleModuleFromDB) await window.fetchSingleModuleFromDB(mod, true); } catch (e) { }
+            qs = resolveKeys(mod, c);
+        }
+        if (!qs.length) { toast('No questions available for this challenge.', 'error'); return; }
 
         st.started = true;
         st.startedAt = Date.now();
@@ -839,8 +863,15 @@ import {
                 if (input) { input.value = code; }
             };
             show();
-            setTimeout(show, 1500);   // the app's own onload can hide the view again
-            setTimeout(show, 4000);
+            // the app's own load/auth callback can switch back to the dashboard after us,
+            // so keep re-showing for a few seconds until it settles
+            var n = 0;
+            var iv = setInterval(function () {
+                n++;
+                if (st.started || n > 30) { clearInterval(iv); return; }
+                var v = $('view-challenge');
+                if (v && !v.classList.contains('active')) show();
+            }, 500);
         });
     }
 
