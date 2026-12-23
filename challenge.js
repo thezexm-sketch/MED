@@ -347,7 +347,7 @@ import {
             '<div style="font-weight:800;margin-bottom:6px;">Start a race</div>' +
             '<div style="color:var(--text-gray);font-size:.88rem;">Pick a module, then choose the lesson, the number of questions and the time exactly like a normal solve. You get a code and a link to send to your friend.</div>' +
             '</div>' +
-            '<div class="dashboard-modules-wrapper" style="margin-bottom:1.5rem;">' + moduleCardsHtml() + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin-bottom:1.5rem;">' + moduleCardsHtml() + '</div>' +
             '<div style="background:var(--bg-card);border-radius:16px;padding:1.25rem 1.5rem;">' +
             '<div style="font-weight:800;margin-bottom:10px;">Join a challenge</div>' +
             '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
