@@ -367,6 +367,8 @@ import {
     async function pickModule(mod) {
         if (!uid()) { toast('Sign in first.', 'error'); return; }
         window.__chCreating = true;
+        window.__chAllQuestions = true;   // a challenge offers the whole pool, not only what I have not solved
+        armFlagGuard();
         try {
             if (window.openStartModal) {
                 await window.openStartModal(mod, false, null, true);
@@ -374,8 +376,22 @@ import {
         } catch (e) { window.__chCreating = false; }
     }
 
+    // Clear the "whole pool" flag as soon as the solve modal closes, so a normal
+    // solve opened afterwards counts only unsolved questions again.
+    function armFlagGuard() {
+        var iv = setInterval(function () {
+            var m = $('start-modal');
+            if (!m || !m.classList.contains('active')) {
+                if (!window.__chCreating) window.__chAllQuestions = false;
+                clearInterval(iv);
+            }
+        }, 500);
+        setTimeout(function () { clearInterval(iv); if (!window.__chCreating) window.__chAllQuestions = false; }, 180000);
+    }
+
     // Called from the site's own Start Solving button while __chCreating is set.
     async function createFromStartModal() {
+        window.__chAllQuestions = false;
         var S = window._getInternalSession ? window._getInternalSession() : null;
         if (!S || !S.module) { toast('Pick a module first.', 'error'); return; }
         var mod = S.module;
