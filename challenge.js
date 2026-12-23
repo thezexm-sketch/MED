@@ -345,7 +345,7 @@ import {
         page().innerHTML =
             '<div style="background:var(--bg-card);border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;">' +
             '<div style="font-weight:800;margin-bottom:6px;">Start a race</div>' +
-            '<div style="color:var(--text-gray);font-size:.88rem;">Pick a module, then choose the lesson, the number of questions and the time exactly like a normal solve. You get a code and a link to send to your friend.</div>' +
+            '<div style="color:var(--text-gray);font-size:.88rem;">Pick a module, then choose the lesson, the number of questions and the time exactly like a normal solve. You get a code and a link to send to your friend. Highest score wins; on a tie, the faster time wins.</div>' +
             '</div>' +
             '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin-bottom:1.5rem;">' + moduleCardsHtml() + '</div>' +
             '<div style="background:var(--bg-card);border-radius:16px;padding:1.25rem 1.5rem;">' +
@@ -761,15 +761,26 @@ import {
         var opp = st.opp;
 
         var head, note;
-        if (opp && opp.done) {
-            var mineWon;
-            if (st.myAt && opp.at) mineWon = st.myAt <= opp.at;
-            else mineWon = !opp.at;
-            head = mineWon ? '🏆 You win!' : ('🏆 ' + esc(oppName) + ' wins');
-            note = 'First to finish wins.';
+        var RULE = 'Highest score wins · on a tie, the faster time wins.';
+        if (opp && opp.done && myScore != null) {
+            var myT = myTotal || 0, opT = opp.total || 0;
+            var myPct = myT ? myScore / myT : 0;
+            var opPct = opT ? (opp.score || 0) / opT : 0;
+            var res;
+            if (myScore !== (opp.score == null ? -1 : opp.score) && myT === opT) {
+                res = myScore > opp.score ? 'me' : 'them';
+            } else if (myPct !== opPct) {
+                res = myPct > opPct ? 'me' : 'them';
+            } else if (mySec != null && opp.secs != null && mySec !== opp.secs) {
+                res = mySec < opp.secs ? 'me' : 'them';
+            } else {
+                res = 'draw';
+            }
+            head = res === 'draw' ? '🤝 It is a draw' : (res === 'me' ? '🏆 You win!' : ('🏆 ' + esc(oppName) + ' wins'));
+            note = RULE;
         } else if (st.finished) {
             head = '⏳ Waiting for ' + esc(oppName) + '…';
-            note = 'You finished first. Their result shows up here when they are done.';
+            note = 'Your score is in. ' + RULE;
         } else {
             head = '⚔️ Race over';
             note = '';
@@ -785,7 +796,7 @@ import {
 
         if (!st.resultShown) {
             st.resultShown = true;
-            if (opp && opp.done && st.myAt && st.opp && st.opp.at && st.myAt <= st.opp.at && window.confetti) {
+            if (opp && opp.done && head.indexOf('You win') > -1 && window.confetti) {
                 try { confetti({ particleCount: 120, spread: 80, origin: { y: .5 } }); } catch (e) { }
             }
         }
