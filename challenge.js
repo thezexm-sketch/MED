@@ -1,48 +1,52 @@
 /* =====================================================================
    Online challenge — asamcqs test build (Dec 2026)
-   Two players, same exam, live progress, first to finish wins.
+   Two players, same exam, first to finish wins.
 
-   Storage: one small doc per challenge in the existing "leaderboard"
-   collection, id = challenge_<CODE>. It is the only place a signed-in
-   user can create a doc besides their own user document, and it is
-   tiny, so a whole challenge costs a handful of reads/writes and no
-   meaningful egress. No rules change is needed for it to work.
+   Storage, chosen for the lowest possible Firestore cost: every player
+   may only write their own users/<uid> document, and any signed-in user
+   may read another user's document. So a challenge lives in the host's
+   own document (field "challenge") and the guest's join lives in the
+   guest's own document (field "challengeGuest"). No new collection and
+   no rules change are needed, and nothing is written per answer.
+
+   Per challenge: host = 1 write to open + 1 write at the finish, guest =
+   1 write to join + 1 write at the finish; reads = the guest reads the
+   host document once to join, each side reads the other once at the end.
    ===================================================================== */
 import {
-    doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp
+    doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, limit, deleteField, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 (function () {
     'use strict';
 
-    var COL = 'leaderboard';
-    var PREFIX = 'challenge_';
     var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var START_DELAY_MS = 6000;      // countdown after the guest joins
-    var PROG_MIN_MS = 8000;         // min gap between progress writes
-    var PROG_STEP = 3;              // ...or every N answers, whichever first
-    var GUEST_WAIT_MS = 45000;      // guest gives the host this long to start
+    var START_DELAY_MS = 4000;      // countdown once the two sides are matched
+    var JOIN_POLL_MS = 4000;        // host waits for the guest this way
+    var JOIN_WAIT_MS = 10 * 60 * 1000;
+    var FINISH_POLL_MS = 5000;      // after finishing, wait this long for the other side
+    var FINISH_POLL_TRIES = 4;
     var EXPIRY_MS = 6 * 60 * 60 * 1000;
 
     var st = {
         code: null,
-        role: null,          // 'host' | 'guest'
-        data: null,
-        unsub: null,
+        role: null,            // 'host' | 'guest'
+        cfg: null,             // { module, topics, count, seed, hostUid, hostName, guestUid, guestName }
+        opp: null,             // opponent's finished result when known
         started: false,
         startedAt: 0,
         finished: false,
         myScore: null,
         myTotal: null,
         mySeconds: null,
-        lastProgWrite: 0,
-        lastProgSent: -1,
         timers: [],
+        counting: false,
         resultShown: false,
-        guestWaitTimer: null
+        joinTimer: null,
+        finishTimer: null
     };
 
-    /* ---------------- small helpers ---------------- */
+    /* ---------------- helpers ---------------- */
 
     function $(id) { return document.getElementById(id); }
     function uid() { return window.currentUserId || null; }
@@ -53,15 +57,13 @@ import {
         if (window.showToast) { try { window.showToast(msg, type || 'success'); return; } catch (e) { } }
         console.log('[challenge]', msg);
     }
-    function ref(code) { return doc(window.db, COL, PREFIX + code); }
+    function userRef(id) { return doc(window.db, 'users', id); }
     function newCode() {
         var s = '';
         for (var i = 0; i < 6; i++) s += ALPHA[Math.floor(Math.random() * ALPHA.length)];
         return s;
     }
-    function shareLink(code) {
-        return location.origin + location.pathname + '?challenge=' + code;
-    }
+    function shareLink(code) { return location.origin + location.pathname + '?challenge=' + code; }
     function cleanKey(s) { return String(s).replace(/^\d+\.\s*/, ''); }
     function tsMs(v) {
         if (v == null) return null;
@@ -72,10 +74,9 @@ import {
     }
     function fmtDur(sec) {
         sec = Math.max(0, Math.round(sec || 0));
-        var m = Math.floor(sec / 60), s = sec % 60;
-        return m + ':' + String(s).padStart(2, '0');
+        return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
     }
-    function escapeHtml(s) {
+    function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
@@ -86,6 +87,12 @@ import {
         if (tries > 100) return;
         setTimeout(function () { waitForUser(cb, tries + 1); }, 150);
     }
+    function errText(e) {
+        var c = e && e.code ? String(e.code) : '';
+        if (c.indexOf('permission') > -1) return 'This needs you signed in. Sign in, then try again.';
+        if (c.indexOf('unavailable') > -1 || c.indexOf('network') > -1) return 'No connection — check your internet and try again.';
+        return (e && e.message) || 'Something went wrong.';
+    }
 
     /* ---------------- question pool ---------------- */
 
@@ -93,18 +100,13 @@ import {
         if (window.DB && window.DB[mod] && Object.keys(window.DB[mod]).length) return window.DB[mod];
         return null;
     }
-
     async function ensureModule(mod) {
         if (moduleData(mod)) return true;
-        try {
-            if (window.fetchSingleModuleFromDB) await window.fetchSingleModuleFromDB(mod);
-        } catch (e) { console.warn('[challenge] module load failed', e); }
+        try { if (window.fetchSingleModuleFromDB) await window.fetchSingleModuleFromDB(mod); } catch (e) { }
         return !!moduleData(mod);
     }
-
     function topicsFor(mod) {
-        var d = moduleData(mod);
-        var out = [];
+        var d = moduleData(mod), out = [];
         if (!d || Array.isArray(d)) return out;
         Object.keys(d).sort().forEach(function (k) {
             var v = d[k];
@@ -113,36 +115,32 @@ import {
             } else if (v && typeof v === 'object') {
                 Object.keys(v).sort().forEach(function (k2) {
                     var v2 = v[k2];
-                    if (Array.isArray(v2) && v2.length) {
-                        out.push({ value: k + '___' + k2, label: cleanKey(k) + ' • ' + cleanKey(k2), count: v2.length });
-                    }
+                    if (Array.isArray(v2) && v2.length) out.push({ value: k + '___' + k2, label: cleanKey(k) + ' • ' + cleanKey(k2), count: v2.length });
                 });
             }
         });
         return out;
     }
-
     function poolFor(mod, topics) {
         var d = moduleData(mod);
         if (!d) return [];
-        var all = function (arr) { return arr.filter(function (q) { return q && q.q; }); };
-        if (Array.isArray(d)) return all(d);
+        var ok = function (q) { return q && q.q; };
+        if (Array.isArray(d)) return d.filter(ok);
         if (!topics || !topics.length) {
-            return window.extractAllQuestions ? window.extractAllQuestions(d).filter(function (q) { return q && q.q; }) : [];
+            return window.extractAllQuestions ? window.extractAllQuestions(d).filter(ok) : [];
         }
         var out = [];
         topics.forEach(function (sel) {
             var parts = String(sel).split('___');
             var node = d;
             for (var i = 0; i < parts.length && node; i++) node = node[parts[i]];
-            if (Array.isArray(node)) out = out.concat(all(node));
+            if (Array.isArray(node)) out = out.concat(node.filter(ok));
             else if (node && typeof node === 'object' && window.extractAllQuestions) {
-                out = out.concat(window.extractAllQuestions(node).filter(function (q) { return q && q.q; }));
+                out = out.concat(window.extractAllQuestions(node).filter(ok));
             }
         });
         return out;
     }
-
     function mulberry32(a) {
         return function () {
             a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -151,14 +149,12 @@ import {
             return ((t ^ t >>> 14) >>> 0) / 4294967296;
         };
     }
-
-    // Same seed + same pool on both phones => same questions, same order.
+    // Same seed and same pool on both phones => same questions in the same order.
     function pickQuestions(pool, n, seed) {
-        var a = pool.slice();
-        var rnd = mulberry32(seed >>> 0);
+        var a = pool.slice(), rnd = mulberry32(seed >>> 0);
         for (var i = a.length - 1; i > 0; i--) {
             var j = Math.floor(rnd() * (i + 1));
-            var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+            var t = a[i]; a[i] = a[j]; a[j] = t;
         }
         return a.slice(0, n);
     }
@@ -169,7 +165,7 @@ import {
         '#ch-entry{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;',
         'background:linear-gradient(135deg,rgba(59,130,246,.16),rgba(16,185,129,.10));',
         'border:1px solid rgba(59,130,246,.35);border-radius:16px;padding:14px 18px;margin:0 0 18px 0;}',
-        '#ch-entry .ch-entry-txt{font-weight:700;font-size:.98rem;display:flex;align-items:center;gap:10px;}',
+        '#ch-entry .ch-entry-txt{font-weight:700;font-size:.98rem;}',
         '#ch-entry .ch-entry-sub{font-weight:500;font-size:.8rem;color:var(--text-gray);margin-top:3px;}',
         '#ch-entry .ch-entry-btns{display:flex;gap:8px;}',
         '.ch-btn{border:none;border-radius:10px;padding:9px 16px;font-weight:700;font-size:.85rem;cursor:pointer;',
@@ -177,8 +173,8 @@ import {
         '.ch-btn:active{transform:scale(.97);}',
         '.ch-btn.ghost{background:rgba(255,255,255,.08);color:var(--text-main,#fff);border:1px solid rgba(255,255,255,.16);}',
         '.ch-btn[disabled]{opacity:.5;cursor:not-allowed;}',
-        '.ch-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);z-index:100000;',
-        'display:none;align-items:center;justify-content:center;padding:16px;}',
+        '.ch-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100000;display:none;',
+        'align-items:center;justify-content:center;padding:16px;}',
         '.ch-overlay.active{display:flex;}',
         '.ch-modal{background:var(--bg-card,#1F2924);border:1px solid rgba(255,255,255,.10);border-radius:20px;',
         'width:100%;max-width:460px;max-height:90vh;overflow:auto;padding:22px;position:relative;color:var(--text-main,#fff);}',
@@ -204,20 +200,17 @@ import {
         '@keyframes chPulse{0%,100%{opacity:.25;transform:scale(.8);}50%{opacity:1;transform:scale(1.15);}}',
         '.ch-err{color:var(--primary-red,#ef4444);font-size:.83rem;font-weight:600;margin-top:10px;min-height:18px;}',
         '.ch-count{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;',
-        'background:rgba(0,0,0,.85);color:#fff;font-size:6rem;font-weight:900;letter-spacing:-2px;}',
+        'background:rgba(0,0,0,.85);color:#fff;font-size:6rem;font-weight:900;}',
         '.ch-count.active{display:flex;}',
         '#ch-bar{display:none;position:fixed;top:5px;left:0;right:0;z-index:9998;background:rgba(10,14,12,.94);',
-        'border-bottom:1px solid rgba(255,255,255,.10);padding:6px 12px 7px;backdrop-filter:blur(6px);}',
-        'body.ch-mode.focus-mode #ch-bar{display:block;}',
+        'border-bottom:1px solid rgba(255,255,255,.10);padding:7px 12px;backdrop-filter:blur(6px);}',
+        'body.ch-mode.focus-mode #ch-bar{display:flex;align-items:center;gap:10px;}',
         'body.ch-mode #view-quiz{padding-top:44px;}',
-        '#ch-bar .ch-row{display:flex;align-items:center;gap:8px;height:15px;}',
-        '#ch-bar .ch-row + .ch-row{margin-top:3px;}',
-        '#ch-bar .ch-who{font-size:.7rem;font-weight:800;width:76px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-gray);}',
-        '#ch-bar .ch-who.me{color:#10B981;}',
-        '#ch-bar .ch-track{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.10);overflow:hidden;}',
+        '#ch-bar .ch-badge{font-size:.72rem;font-weight:800;color:#F59E0B;flex:none;}',
+        '#ch-bar .ch-track{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.10);overflow:hidden;}',
         '#ch-bar .ch-fill{height:100%;width:0%;border-radius:4px;background:#10B981;transition:width .35s ease;}',
-        '#ch-bar .ch-fill.opp{background:#F59E0B;}',
-        '#ch-bar .ch-num{font-size:.68rem;font-weight:700;color:var(--text-gray);width:44px;text-align:right;flex:none;}',
+        '#ch-bar .ch-num{font-size:.72rem;font-weight:800;color:var(--text-gray);flex:none;}',
+        '#ch-bar .ch-opp{font-size:.7rem;font-weight:700;color:#F59E0B;flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
         '.ch-result{margin:0 auto 22px;max-width:420px;border-radius:16px;padding:16px 18px;text-align:center;',
         'border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);}',
         '.ch-result .ch-win{font-size:1.15rem;font-weight:800;margin-bottom:8px;}',
@@ -240,8 +233,8 @@ import {
         overlay.id = 'ch-overlay';
         overlay.innerHTML = '<div class="ch-modal"><button class="ch-x" id="ch-x" type="button" aria-label="Close">&times;</button><div id="ch-body"></div></div>';
         document.body.appendChild(overlay);
-        overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
-        $('ch-x').addEventListener('click', closeModal);
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.classList.remove('active'); });
+        $('ch-x').addEventListener('click', function () { overlay.classList.remove('active'); });
 
         var count = document.createElement('div');
         count.className = 'ch-count';
@@ -251,65 +244,55 @@ import {
         var bar = document.createElement('div');
         bar.id = 'ch-bar';
         bar.innerHTML =
-            '<div class="ch-row"><span class="ch-who me" id="ch-me-name">You</span>' +
+            '<span class="ch-badge">⚔️ RACE</span>' +
             '<span class="ch-track"><span class="ch-fill" id="ch-me-fill"></span></span>' +
-            '<span class="ch-num" id="ch-me-num">0/0</span></div>' +
-            '<div class="ch-row"><span class="ch-who" id="ch-opp-name">Friend</span>' +
-            '<span class="ch-track"><span class="ch-fill opp" id="ch-opp-fill"></span></span>' +
-            '<span class="ch-num" id="ch-opp-num">0/0</span></div>';
+            '<span class="ch-num" id="ch-me-num">0/0</span>' +
+            '<span class="ch-opp" id="ch-opp-name">Friend</span>';
         document.body.appendChild(bar);
     }
 
-    function injectEntry() {
-        var dash = $('view-dashboard');
-        if (!dash || $('ch-entry')) return;
-        var box = document.createElement('div');
-        box.id = 'ch-entry';
-        box.innerHTML =
-            '<div><div class="ch-entry-txt">⚔️ Challenge a friend</div>' +
-            '<div class="ch-entry-sub">Same exam, same questions, live. First to finish wins.</div></div>' +
-            '<div class="ch-entry-btns">' +
-            '<button class="ch-btn" id="ch-entry-create" type="button">Create</button>' +
-            '<button class="ch-btn ghost" id="ch-entry-join" type="button">Join with code</button>' +
-            '</div>';
-        var grid = $('module-grid');
-        if (grid && grid.parentNode === dash) dash.insertBefore(box, grid);
-        else dash.insertBefore(box, dash.firstChild);
-        $('ch-entry-create').addEventListener('click', function () { openModal('create'); });
-        $('ch-entry-join').addEventListener('click', function () { openModal('join'); });
+    function injectNav() {
+        if ($('nav-challenge')) return;
+        var hist = $('nav-history');
+        if (!hist) return;
+        var item = document.createElement('div');
+        item.className = 'nav-item';
+        item.id = 'nav-challenge';
+        item.innerHTML = '<i class="ri-flashlight-line"></i><span>Challenge</span>';
+        item.addEventListener('click', function () { window.switchMode('challenge'); });
+        hist.parentNode.insertBefore(item, hist.nextSibling);
     }
 
-    function openModal(screen) {
-        injectUI();
-        if (!uid()) { toast('Sign in first, then challenge a friend.', 'error'); return; }
-        $('ch-overlay').classList.add('active');
-        renderScreen(screen);
+    function injectView() {
+        if ($('view-challenge')) return;
+        var host = document.querySelector('#view-dashboard') ? document.querySelector('#view-dashboard').parentNode : document.body;
+        var v = document.createElement('div');
+        v.id = 'view-challenge';
+        v.className = 'view-section';
+        v.innerHTML = '<div style="max-width: 1200px; margin: 0 auto; width: 100%;">' +
+            '<h2 style="margin-bottom: 1.5rem; font-weight: 800; font-size: 2rem;">⚔️ Challenge a Friend</h2>' +
+            '<div id="ch-page"></div></div>';
+        host.appendChild(v);
     }
 
-    function closeModal() {
-        var o = $('ch-overlay');
-        if (o) o.classList.remove('active');
+    function showChallengeView() {
+        injectView();
+        document.querySelectorAll('.view-section').forEach(function (el) { el.classList.remove('active'); el.style.display = 'none'; });
+        document.querySelectorAll('.nav-item').forEach(function (el) { el.classList.remove('active'); });
+        var v = $('view-challenge');
+        if (v) { v.style.display = 'block'; v.classList.add('active'); }
+        var n = $('nav-challenge');
+        if (n) n.classList.add('active');
+        document.body.classList.remove('focus-mode');
+        renderPage();
     }
 
-    function body() { return $('ch-body'); }
+    function page() { return $('ch-page'); }
 
-    /* ---------------- screens ---------------- */
-
-    function renderScreen(screen, extra) {
-        if (screen === 'create') return screenCreate();
-        if (screen === 'join') return screenJoin(extra);
-        if (screen === 'waiting') return screenWaiting();
-        if (screen === 'joining') return screenJoining();
-        if (screen === 'home') return screenHome();
-    }
-
-    function screenHome() {
-        body().innerHTML =
-            '<h2>⚔️ Challenge a friend</h2><div class="ch-sub">Pick a subject, send the code, race the same exam.</div>' +
-            '<div class="ch-actions"><button class="ch-btn" id="ch-go-create" type="button">Create a challenge</button></div>' +
-            '<div class="ch-actions"><button class="ch-btn ghost" id="ch-go-join" type="button">Join with a code</button></div>';
-        $('ch-go-create').addEventListener('click', function () { renderScreen('create'); });
-        $('ch-go-join').addEventListener('click', function () { renderScreen('join'); });
+    function renderPage(state, arg) {
+        if (state === 'waiting') return pageWaiting();
+        if (state === 'ready') return pageReady();
+        return pageHome(arg);
     }
 
     function yearModules() {
@@ -320,122 +303,165 @@ import {
         return ['Terminology', 'Foundation', 'Blood', 'MSK', 'CVS', 'Communication Step 1'];
     }
 
-    function screenCreate() {
+    /* ---------------- create ---------------- */
+
+    function moduleCardsHtml() {
         var mods = yearModules().filter(function (m) {
             try { return !window.checkModuleAccess || window.checkModuleAccess(m); } catch (e) { return true; }
         });
-        var opts = mods.map(function (m) { return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>'; }).join('');
-        body().innerHTML =
-            '<h2>New challenge</h2><div class="ch-sub">Your friend gets the same questions in the same order.</div>' +
-            '<div class="ch-field"><label>Subject</label><select id="ch-mod">' + opts + '</select></div>' +
-            '<div class="ch-field"><label>What is in it</label><select id="ch-topic"><option value="">Everything in the subject</option></select></div>' +
-            '<div class="ch-field"><label>Questions</label><div class="ch-chips" id="ch-counts">' +
-            [5, 10, 15, 20, 25, 30].map(function (n, i) {
-                return '<button class="ch-chip' + (i === 3 ? ' on' : '') + '" data-n="' + n + '" type="button">' + n + '</button>';
-            }).join('') + '</div></div>' +
-            '<div class="ch-err" id="ch-err"></div>' +
-            '<div class="ch-actions"><button class="ch-btn" id="ch-create-go" type="button">Create &amp; get code</button></div>';
-
-        var modSel = $('ch-mod'), topicSel = $('ch-topic');
-        var chosen = 20;
-
-        function fillTopics() {
-            var mod = modSel.value;
-            var list = topicsFor(mod);
-            topicSel.innerHTML = '<option value="">Everything in the subject</option>' +
-                list.map(function (t) {
-                    return '<option value="' + escapeHtml(t.value) + '">' + escapeHtml(t.label) + ' (' + t.count + ')</option>';
-                }).join('');
-            topicSel.disabled = !list.length;
-        }
-
-        modSel.addEventListener('change', async function () {
-            topicSel.innerHTML = '<option>Loading…</option>';
-            await ensureModule(modSel.value);
-            fillTopics();
-        });
-
-        $('ch-counts').addEventListener('click', function (e) {
-            var b = e.target.closest('.ch-chip');
-            if (!b) return;
-            Array.prototype.forEach.call($('ch-counts').children, function (c) { c.classList.remove('on'); });
-            b.classList.add('on');
-            chosen = parseInt(b.dataset.n, 10);
-        });
-
-        $('ch-create-go').addEventListener('click', async function () {
-            var btn = this;
-            var mod = modSel.value;
-            var topics = topicSel.value ? [topicSel.value] : [];
-            btn.disabled = true; btn.textContent = 'Creating…';
-            $('ch-err').textContent = '';
-            try {
-                if (!(await ensureModule(mod))) throw new Error('Could not load ' + mod + ' questions.');
-                var pool = poolFor(mod, topics);
-                if (pool.length < 3) throw new Error('Not enough questions in that selection.');
-                await createChallenge(mod, topics, Math.min(chosen, pool.length), pool.length);
-            } catch (e) {
-                console.warn('[challenge] create failed', e);
-                $('ch-err').textContent = (e && e.message) || 'Could not create the challenge.';
-                btn.disabled = false; btn.textContent = 'Create & get code';
-            }
-        });
-
-        ensureModule(modSel.value).then(fillTopics);
+        return mods.map(function (m) {
+            return '<div class="module-card" data-chmod="' + esc(m) + '" style="cursor:pointer;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                '<span style="font-weight:800;font-size:1.05rem;">' + esc(m) + '</span>' +
+                '<i class="ri-flashlight-line" style="color:var(--accent);font-size:1.2rem;"></i></div>' +
+                '<div style="font-size:.8rem;color:var(--text-gray);margin-top:6px;">Race a friend on ' + esc(m) + '</div></div>';
+        }).join('');
     }
 
-    function screenJoin(prefill) {
-        body().innerHTML =
-            '<h2>Join a challenge</h2><div class="ch-sub">Type the 6-character code your friend sent you.</div>' +
-            '<div class="ch-field"><label>Code</label><input id="ch-code-in" maxlength="8" placeholder="ABC123" autocomplete="off" spellcheck="false" value="' + escapeHtml(prefill || '') + '"></div>' +
-            '<div class="ch-err" id="ch-err"></div>' +
-            '<div class="ch-actions"><button class="ch-btn" id="ch-join-go" type="button">Join</button></div>';
+    function pageHome(prefill) {
+        page().innerHTML =
+            '<div style="background:var(--bg-card);border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;">' +
+            '<div style="font-weight:800;margin-bottom:6px;">Start a race</div>' +
+            '<div style="color:var(--text-gray);font-size:.88rem;">Pick a module, then choose the lesson, the number of questions and the time exactly like a normal solve. You get a code and a link to send to your friend.</div>' +
+            '</div>' +
+            '<div class="dashboard-modules-wrapper" style="margin-bottom:1.5rem;">' + moduleCardsHtml() + '</div>' +
+            '<div style="background:var(--bg-card);border-radius:16px;padding:1.25rem 1.5rem;">' +
+            '<div style="font-weight:800;margin-bottom:10px;">Join a challenge</div>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
+            '<input id="ch-code-in" maxlength="8" placeholder="ABC123" autocomplete="off" spellcheck="false" value="' + esc(prefill || '') + '" ' +
+            'style="flex:1;min-width:160px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--text-main,#fff);font-weight:800;letter-spacing:.2em;text-align:center;text-transform:uppercase;font-size:1rem;">' +
+            '<button class="quiz-btn btn-primary" id="ch-join-go" type="button" style="padding:12px 22px;">Join</button></div>' +
+            '<div class="ch-err" id="ch-err"></div></div>';
+
+        Array.prototype.forEach.call(page().querySelectorAll('[data-chmod]'), function (el) {
+            el.addEventListener('click', function () { pickModule(el.getAttribute('data-chmod')); });
+        });
         var input = $('ch-code-in');
-        input.style.textTransform = 'uppercase';
-        input.style.letterSpacing = '.2em';
-        input.style.fontWeight = '800';
-        input.style.textAlign = 'center';
-        input.style.fontSize = '1.1rem';
-        input.focus();
         $('ch-join-go').addEventListener('click', function () { doJoin(input.value); });
         input.addEventListener('keydown', function (e) { if (e.key === 'Enter') doJoin(input.value); });
     }
 
-    function screenWaiting() {
-        var d = st.data || {};
-        body().innerHTML =
-            '<h2>Challenge created</h2><div class="ch-sub">Send this to your friend. The race starts as soon as they join.</div>' +
-            '<div class="ch-code" id="ch-code-out">' + escapeHtml(st.code) + '</div>' +
-            '<div class="ch-link">' + escapeHtml(shareLink(st.code)) + '</div>' +
-            '<div class="ch-actions" style="margin-top:0;">' +
-            '<button class="ch-btn ghost" id="ch-copy-code" type="button">Copy code</button>' +
-            '<button class="ch-btn" id="ch-copy-link" type="button">Copy link</button></div>' +
+    async function pickModule(mod) {
+        if (!uid()) { toast('Sign in first.', 'error'); return; }
+        window.__chCreating = true;
+        try {
+            if (window.openStartModal) {
+                await window.openStartModal(mod, false, null, true);
+            } else { toast('Could not open the solve screen.', 'error'); window.__chCreating = false; }
+        } catch (e) { window.__chCreating = false; }
+    }
+
+    // Called from the site's own Start Solving button while __chCreating is set.
+    async function createFromStartModal() {
+        var S = window._getInternalSession ? window._getInternalSession() : null;
+        if (!S || !S.module) { toast('Pick a module first.', 'error'); return; }
+        var mod = S.module;
+        var topics = (S.selectedSubtopics || []).slice();
+
+        var countEl = document.getElementById('custom-count');
+        var count = S.settings && S.settings.count !== 'max' ? parseInt(S.settings.count, 10) : 0;
+        if (countEl && countEl.value) count = parseInt(countEl.value, 10) || count;
+        if (!count || count < 1) count = 10;
+        if (count > 250) count = 250;
+
+        var perQ = 0;
+        var customTimeEl = document.getElementById('custom-time');
+        if (customTimeEl && customTimeEl.value) perQ = parseInt(customTimeEl.value, 10) || 0;
+        else if (S.settings && S.settings.time > 0) perQ = S.settings.time;
+
+        var limit;
+        if (S.quizMode === 'exam') limit = count * 60 + Math.ceil(count / 5) * 60;
+        else limit = perQ > 0 ? perQ * count : 0;
+
+        if (typeof window.closeModal === 'function') { try { window.closeModal(); } catch (e) { } }
+        showChallengeView();
+        try {
+            if (!(await ensureModule(mod))) throw new Error('Could not load ' + mod + ' questions.');
+            var pool = poolFor(mod, topics);
+            if (pool.length < 3) throw new Error('Not enough questions in that selection.');
+            await createChallenge(mod, topics, Math.min(count, pool.length), limit);
+        } catch (e) {
+            toast(errText(e), 'error');
+            renderPage();
+        }
+    }
+
+    async function createChallenge(mod, topics, count, timeLimit) {
+        var code = newCode();
+        var cfg = {
+            code: code,
+            module: mod,
+            topics: topics || [],
+            count: count,
+            timeLimit: timeLimit || 0,
+            seed: Math.floor(Math.random() * 2147483000),
+            createdAt: Date.now(),
+            hostUid: uid(),
+            hostName: uname(),
+            guestUid: null,
+            guestName: null,
+            status: 'open',
+            hostScore: null, hostTotal: null, hostSeconds: null, hostFinishedAt: null,
+            guestScore: null, guestTotal: null, guestSeconds: null, guestFinishedAt: null
+        };
+        await setDoc(userRef(uid()), { challenge: cfg }, { merge: true });
+        st.code = code; st.role = 'host'; st.cfg = cfg;
+        st.started = false; st.finished = false; st.resultShown = false; st.opp = null;
+        try { localStorage.setItem('medStorm_ch_active', JSON.stringify({ code: code, role: 'host', at: Date.now() })); } catch (e) { }
+        renderPage('waiting');
+        waitForGuest();
+    }
+
+    /* ---------------- waiting for the guest (host) ---------------- */
+
+    function waitForGuest() {
+        clearTimeout(st.joinTimer);
+        var deadline = Date.now() + JOIN_WAIT_MS;
+        var tick = async function () {
+            if (!st.code || st.role !== 'host' || st.started) return;
+            if (Date.now() > deadline) { setWaitText('No one joined yet. The code stays valid for a few hours.'); return; }
+            try {
+                var q = query(collection(window.db, 'users'), where('challengeGuest.code', '==', st.code), limit(1));
+                var snap = await getDocs(q);
+                if (!snap.empty) {
+                    var g = snap.docs[0].data().challengeGuest || {};
+                    if (g.joinedAt && Date.now() - tsMs(g.joinedAt) > EXPIRY_MS) { /* stale, keep waiting */ }
+                    else {
+                        st.cfg.guestUid = snap.docs[0].id;
+                        st.cfg.guestName = g.guestName || 'Your friend';
+                        toast(st.cfg.guestName + ' joined — starting…');
+                        beginCountdown(Date.now() + START_DELAY_MS);
+                        return;
+                    }
+                }
+            } catch (e) { console.warn('[challenge] waiting poll failed', e); }
+            st.joinTimer = setTimeout(tick, JOIN_POLL_MS);
+        };
+        st.joinTimer = setTimeout(tick, 1200);
+    }
+
+    function setWaitText(txt) {
+        var el = $('ch-wait-txt');
+        if (el) el.textContent = txt;
+    }
+
+    function pageWaiting() {
+        page().innerHTML =
+            '<div style="background:var(--bg-card);border-radius:16px;padding:1.5rem;">' +
+            '<div style="font-weight:800;font-size:1.15rem;margin-bottom:4px;">Challenge created</div>' +
+            '<div style="color:var(--text-gray);font-size:.86rem;margin-bottom:14px;">Send this to your friend. The race starts the moment they join.</div>' +
+            '<div class="ch-code" id="ch-code-out">' + esc(st.code) + '</div>' +
+            '<div class="ch-link">' + esc(shareLink(st.code)) + '</div>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+            '<button class="quiz-btn btn-secondary" id="ch-copy-code" type="button">Copy code</button>' +
+            '<button class="quiz-btn btn-primary" id="ch-copy-link" type="button">Copy link</button></div>' +
             '<div class="ch-wait"><span class="ch-dot"></span><span id="ch-wait-txt">Waiting for your friend to join…</span></div>' +
             '<div class="ch-err" id="ch-err"></div>' +
-            '<div class="ch-actions"><button class="ch-btn ghost" id="ch-cancel" type="button">Cancel challenge</button></div>';
-
+            '<div style="margin-top:14px;"><button class="quiz-btn btn-secondary" id="ch-cancel" type="button">Cancel challenge</button></div>' +
+            '</div>';
         $('ch-copy-code').addEventListener('click', function () { copyText(st.code, 'Code copied'); });
         $('ch-copy-link').addEventListener('click', function () { copyText(shareLink(st.code), 'Link copied'); });
         $('ch-cancel').addEventListener('click', cancelChallenge);
-    }
-
-    function screenJoining() {
-        var d = st.data || {};
-        body().innerHTML =
-            '<h2>You are in</h2><div class="ch-sub">' + escapeHtml(d.hostName || 'Your friend') + ' vs you</div>' +
-            '<div class="ch-field"><label>Subject</label><div style="font-weight:700;">' + escapeHtml(d.module || '') +
-            ' · ' + (d.count || 0) + ' questions</div></div>' +
-            '<div class="ch-wait"><span class="ch-dot"></span><span id="ch-wait-txt">Waiting for the host to start…</span></div>' +
-            '<div class="ch-err" id="ch-err"></div>' +
-            '<div class="ch-actions" id="ch-join-actions" style="display:none;">' +
-            '<button class="ch-btn" id="ch-start-alone" type="button">Start anyway</button></div>';
-        if (st.guestWaitTimer) clearTimeout(st.guestWaitTimer);
-        st.guestWaitTimer = setTimeout(function () {
-            var a = $('ch-join-actions');
-            if (a) a.style.display = 'flex';
-        }, GUEST_WAIT_MS);
-        var sa = $('ch-start-alone');
-        if (sa) sa.addEventListener('click', startAlone);
     }
 
     function copyText(text, okMsg) {
@@ -455,156 +481,82 @@ import {
         ta.remove();
     }
 
-    /* ---------------- creating / joining ---------------- */
-
-    async function createChallenge(mod, topics, count, poolSize) {
-        var code = newCode();
-        var seed = Math.floor(Math.random() * 2147483000);
-        var data = {
-            v: 1,
-            code: code,
-            hostUid: uid(),
-            hostName: uname(),
-            guestUid: null,
-            guestName: null,
-            module: mod,
-            topics: topics || [],
-            count: count,
-            poolSize: poolSize || count,
-            seed: seed,
-            createdAt: Date.now(),
-            status: 'open',
-            startAt: null,
-            hostProg: 0, guestProg: 0,
-            hostDone: false, guestDone: false,
-            hostScore: null, guestScore: null,
-            hostTotal: null, guestTotal: null,
-            hostSeconds: null, guestSeconds: null,
-            hostFinishedAt: null, guestFinishedAt: null
-        };
-        await setDoc(ref(code), data);
-        st.code = code; st.role = 'host'; st.data = data;
-        st.started = false; st.finished = false; st.resultShown = false;
-        try { localStorage.setItem('medStorm_ch_active', JSON.stringify({ code: code, role: 'host', at: Date.now() })); } catch (e) { }
-        listen(code);
-        renderScreen('waiting');
+    async function cancelChallenge() {
+        clearTimeout(st.joinTimer);
+        try { await updateDoc(userRef(uid()), { challenge: deleteField() }); } catch (e) { }
+        try { localStorage.removeItem('medStorm_ch_active'); } catch (e) { }
+        st.code = null; st.role = null; st.cfg = null; st.started = false; st.finished = false;
+        renderPage();
+        toast('Challenge cancelled');
     }
+
+    /* ---------------- join (guest) ---------------- */
 
     async function doJoin(rawCode) {
         var code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         var err = $('ch-err');
         if (err) err.textContent = '';
+        if (!uid()) { if (err) err.textContent = 'Sign in first, then join.'; return; }
         if (code.length !== 6) { if (err) err.textContent = 'The code is 6 characters.'; return; }
         var btn = $('ch-join-go');
         if (btn) { btn.disabled = true; btn.textContent = 'Joining…'; }
         try {
-            var snap = await getDoc(ref(code));
-            if (!snap.exists()) throw new Error('No challenge with that code. Check it and try again.');
-            var d = snap.data();
-            if (d.hostUid === uid()) throw new Error('That is your own challenge — send the code to your friend.');
-            if (d.status === 'done') throw new Error('That challenge has already finished.');
-            if (d.guestUid && d.guestUid !== uid()) throw new Error('Two players are already in this challenge.');
-            if (d.createdAt && Date.now() - d.createdAt > EXPIRY_MS) throw new Error('That challenge has expired.');
+            var q = query(collection(window.db, 'users'), where('challenge.code', '==', code), limit(1));
+            var snap = await getDocs(q);
+            if (snap.empty) throw new Error('No challenge with that code. Check it and try again.');
+            var hostDoc = snap.docs[0];
+            var cfg = hostDoc.data().challenge || {};
+            if (cfg.hostUid === uid()) throw new Error('That is your own challenge — send the code to your friend.');
+            if (cfg.status === 'done') throw new Error('That challenge has already finished.');
+            if (cfg.guestUid && cfg.guestUid !== uid()) throw new Error('Two players are already in this challenge.');
+            if (cfg.createdAt && Date.now() - cfg.createdAt > EXPIRY_MS) throw new Error('That challenge has expired.');
 
-            await updateDoc(ref(code), {
-                guestUid: uid(),
-                guestName: uname(),
-                guestJoinedAt: serverTimestamp(),
-                status: 'live'
+            cfg.hostUid = cfg.hostUid || hostDoc.id;
+            await updateDoc(userRef(uid()), {
+                challengeGuest: {
+                    code: code,
+                    hostUid: cfg.hostUid,
+                    hostName: cfg.hostName || 'Your friend',
+                    guestName: uname(),
+                    module: cfg.module,
+                    count: cfg.count,
+                    joinedAt: serverTimestamp(),
+                    status: 'solving',
+                    guestScore: null, guestTotal: null, guestSeconds: null, guestFinishedAt: null
+                }
             });
-            st.code = code; st.role = 'guest'; st.data = d;
-            st.started = false; st.finished = false; st.resultShown = false;
+            st.code = code; st.role = 'guest'; st.cfg = cfg;
+            st.started = false; st.finished = false; st.resultShown = false; st.opp = null;
             try { localStorage.setItem('medStorm_ch_active', JSON.stringify({ code: code, role: 'guest', at: Date.now() })); } catch (e) { }
-            listen(code);
-            renderScreen('joining');
+            renderPage('ready');
         } catch (e) {
-            console.warn('[challenge] join failed', e);
-            if (err) err.textContent = (e && e.message) || 'Could not join that challenge.';
+            if (err) err.textContent = errText(e);
             if (btn) { btn.disabled = false; btn.textContent = 'Join'; }
         }
     }
 
-    async function startAlone() {
-        // The host is not answering: let the guest start on their own.
-        try {
-            var startAt = Date.now() + 3000;
-            await updateDoc(ref(st.code), { startAt: startAt, status: 'live' });
-            if (st.data) st.data.startAt = startAt;
-            beginCountdown(startAt);
-        } catch (e) { toast('Could not start', 'error'); }
+    function pageReady() {
+        var c = st.cfg || {};
+        page().innerHTML =
+            '<div style="background:var(--bg-card);border-radius:16px;padding:1.5rem;">' +
+            '<div style="font-weight:800;font-size:1.15rem;margin-bottom:4px;">You are in</div>' +
+            '<div style="color:var(--text-gray);font-size:.9rem;margin-bottom:12px;">' + esc(c.hostName || 'Your friend') + ' vs you</div>' +
+            '<div style="font-weight:700;margin-bottom:16px;">' + esc(c.module || '') + ' · ' + (c.count || 0) + ' questions' +
+            (c.timeLimit ? ' · ' + fmtDur(c.timeLimit) + ' limit' : ' · no time limit') + '</div>' +
+            '<button class="quiz-btn btn-primary" id="ch-go" type="button" style="padding:12px 22px;">Start the race</button>' +
+            '</div>';
+        $('ch-go').addEventListener('click', function () { beginCountdown(Date.now() + START_DELAY_MS); });
+        setTimeout(function () { if (!st.started) beginCountdown(Date.now() + START_DELAY_MS); }, 2500);
     }
 
-    async function cancelChallenge() {
-        var code = st.code;
-        stopListening();
-        try { await deleteDoc(ref(code)); } catch (e) { }
-        try { localStorage.removeItem('medStorm_ch_active'); } catch (e) { }
-        st.code = null; st.role = null; st.data = null; st.started = false; st.finished = false;
-        closeModal();
-        toast('Challenge cancelled');
-    }
-
-    /* ---------------- live doc ---------------- */
-
-    function listen(code) {
-        stopListening();
-        st.unsub = onSnapshot(ref(code), function (snap) {
-            if (!snap.exists()) return;
-            st.data = snap.data();
-            onDocUpdate();
-        }, function (e) { console.warn('[challenge] listen error', e); });
-    }
-
-    function stopListening() {
-        if (st.unsub) { try { st.unsub(); } catch (e) { } st.unsub = null; }
-    }
-
-    function onDocUpdate() {
-        var d = st.data;
-        if (!d) return;
-
-        if (st.role === 'host' && !st.started) {
-            if (d.guestUid && !d.startAt) {
-                var startAt = Date.now() + START_DELAY_MS;
-                updateDoc(ref(st.code), { startAt: startAt, status: 'live' }).catch(function () { });
-                if (st.data) st.data.startAt = startAt;
-                beginCountdown(startAt);
-            } else if (d.startAt && Date.now() >= d.startAt) {
-                beginCountdown(d.startAt);
-            } else if (d.guestUid && d.startAt) {
-                beginCountdown(d.startAt);
-            }
-        }
-
-        if (st.role === 'guest' && !st.started && d.startAt) {
-            beginCountdown(d.startAt);
-        }
-
-        if (st.role === 'host' && !st.started && d.guestUid && !st.joinToast) {
-            st.joinToast = true;
-            toast((d.guestName || 'Your friend') + ' joined — starting…');
-        }
-
-        if (st.started) {
-            renderBar();
-            var oppDone = st.role === 'host' ? d.guestDone : d.hostDone;
-            var oppNm = st.role === 'host' ? (d.guestName || 'Your friend') : (d.hostName || 'Your friend');
-            if (oppDone && !st.finished && !st.oppDoneToast) {
-                st.oppDoneToast = true;
-                toast(oppNm + ' finished — finish yours to see the result.', 'info');
-            }
-            if (st.finished) renderResult();
-        }
-    }
-
-    /* ---------------- countdown + start ---------------- */
+    /* ---------------- countdown + exam ---------------- */
 
     function beginCountdown(startAt) {
         if (st.started || st.counting) return;
         st.counting = true;
+        clearTimeout(st.joinTimer);
         var box = $('ch-count');
-        if (!box) return;
-        closeModal();
+        if (!box) { startExam(); return; }
         box.classList.add('active');
         var tick = function () {
             var left = startAt - Date.now();
@@ -622,25 +574,19 @@ import {
     }
 
     async function startExam() {
-        if (st.started) return;
-        var d = st.data;
-        if (!d) return;
-        var mod = d.module;
-        if (!(await ensureModule(mod))) {
-            toast('Could not load the questions for this challenge.', 'error');
-            return;
-        }
-        var pool = poolFor(mod, d.topics);
+        if (st.started || !st.cfg) return;
+        var c = st.cfg, mod = c.module;
+        if (!(await ensureModule(mod))) { toast('Could not load the questions for this challenge.', 'error'); return; }
+        var pool = poolFor(mod, c.topics);
         if (!pool.length) { toast('No questions available for this challenge.', 'error'); return; }
-        var n = Math.min(d.count || pool.length, pool.length);
-        var qs = pickQuestions(pool, n, d.seed || 1);
+        var n = Math.min(c.count || pool.length, pool.length);
+        var qs = pickQuestions(pool, n, c.seed || 1);
 
         st.started = true;
         st.startedAt = Date.now();
         st.finished = false;
         st.resultShown = false;
-        st.lastProgWrite = 0;
-        st.lastProgSent = -1;
+        st.myTotal = qs.length;
 
         var S = window._getInternalSession ? window._getInternalSession() : null;
         if (!S) return;
@@ -648,8 +594,8 @@ import {
         S.module = mod;
         S.mode = 'normal';
         S.quizMode = 'exam';
-        S.selectedSubtopics = (d.topics || []).slice();
-        S.settings = { count: qs.length, time: 0 };
+        S.selectedSubtopics = (c.topics || []).slice();
+        S.settings = { count: qs.length, time: c.timeLimit || 0 };
         S.examId = null;
         S.resumingId = null;
         S.isSinglePreview = false;
@@ -657,7 +603,7 @@ import {
         S.queue = qs;
         S.answers = new Array(qs.length).fill(null);
         S.questionTimes = new Array(qs.length).fill(0);
-        S.examTimeLeft = 0;
+        S.examTimeLeft = c.timeLimit || 0;
         S.index = 0; S.score = 0; S.reviewing = false;
         S.flags = []; S.eliminated = {};
         S.drawings = {}; S.highlights = {};
@@ -669,14 +615,13 @@ import {
         if (quizView) { quizView.style.display = 'flex'; quizView.classList.add('active'); }
         try { if (window.clearQuizCanvas) window.clearQuizCanvas(); } catch (e) { }
         if (window.startSession) window.startSession();
+        if (c.timeLimit > 0 && window.startExamTimer) window.startExamTimer();
         if (window.loadQuestion) window.loadQuestion();
 
+        var old = $('ch-result');
+        if (old) old.remove();
         renderBar();
-        var res = $('ch-result');
-        if (res) res.remove();
     }
-
-    /* ---------------- progress ---------------- */
 
     function myAnswered() {
         var S = window._getInternalSession ? window._getInternalSession() : null;
@@ -685,38 +630,15 @@ import {
     }
 
     function renderBar() {
-        var d = st.data || {};
-        var total = st.myTotal || d.count || 0;
-        var mine = st.finished ? (st.myTotal || total) : myAnswered();
-        var theirs = st.role === 'host' ? (d.guestProg || 0) : (d.hostProg || 0);
-        var oppName = st.role === 'host' ? (d.guestName || 'Friend') : (d.hostName || 'Friend');
-
-        var meName = $('ch-me-name'); if (meName) meName.textContent = 'You';
-        var oppEl = $('ch-opp-name'); if (oppEl) oppEl.textContent = oppName;
-        var pct = function (v) { return total ? Math.min(100, Math.round((v / total) * 100)) : 0; };
-        var f1 = $('ch-me-fill'); if (f1) f1.style.width = pct(mine) + '%';
-        var f2 = $('ch-opp-fill'); if (f2) f2.style.width = pct(theirs) + '%';
-        var n1 = $('ch-me-num'); if (n1) n1.textContent = mine + '/' + total;
-        var n2 = $('ch-opp-num'); if (n2) n2.textContent = theirs + '/' + total;
-    }
-
-    function trackProgress() {
-        if (!st.started || st.finished || !st.code) return;
-        var answered = myAnswered();
-        renderBar();
-        var now = Date.now();
-        if (answered === st.lastProgSent) return;
-        if (answered - st.lastProgSent >= PROG_STEP || now - st.lastProgWrite > PROG_MIN_MS) {
-            writeProgress(answered);
+        var total = st.myTotal || (st.cfg && st.cfg.count) || 0;
+        var mine = st.finished ? total : myAnswered();
+        var fill = $('ch-me-fill'), num = $('ch-me-num'), opp = $('ch-opp-name');
+        if (fill) fill.style.width = (total ? Math.min(100, Math.round(mine / total * 100)) : 0) + '%';
+        if (num) num.textContent = mine + '/' + total;
+        if (opp) {
+            var name = st.role === 'host' ? (st.cfg.guestName || 'Friend') : (st.cfg.hostName || 'Friend');
+            opp.textContent = st.finished ? ('vs ' + name) : ('vs ' + name + ' · racing');
         }
-    }
-
-    function writeProgress(answered) {
-        st.lastProgSent = answered;
-        st.lastProgWrite = Date.now();
-        var patch = {};
-        patch[st.role === 'host' ? 'hostProg' : 'guestProg'] = answered;
-        updateDoc(ref(st.code), patch).catch(function () { });
     }
 
     /* ---------------- finishing ---------------- */
@@ -726,47 +648,65 @@ import {
         st.myScore = score;
         st.myTotal = total;
         st.mySeconds = seconds;
+        renderBar();
         var patch = {};
         if (st.role === 'host') {
-            patch.hostDone = true; patch.hostScore = score; patch.hostTotal = total;
-            patch.hostSeconds = Math.round(seconds || 0); patch.hostProg = total;
-            patch.hostFinishedAt = serverTimestamp();
+            patch = {
+                'challenge.status': 'done',
+                'challenge.hostScore': score,
+                'challenge.hostTotal': total,
+                'challenge.hostSeconds': Math.round(seconds || 0),
+                'challenge.hostFinishedAt': serverTimestamp(),
+                'challenge.guestUid': st.cfg.guestUid || null,
+                'challenge.guestName': st.cfg.guestName || null
+            };
         } else {
-            patch.guestDone = true; patch.guestScore = score; patch.guestTotal = total;
-            patch.guestSeconds = Math.round(seconds || 0); patch.guestProg = total;
-            patch.guestFinishedAt = serverTimestamp();
+            patch = {
+                'challengeGuest.status': 'done',
+                'challengeGuest.guestScore': score,
+                'challengeGuest.guestTotal': total,
+                'challengeGuest.guestSeconds': Math.round(seconds || 0),
+                'challengeGuest.guestFinishedAt': serverTimestamp()
+            };
         }
-        if (st.data) {
-            Object.keys(patch).forEach(function (k) { if (k.indexOf('FinishedAt') === -1) st.data[k] = patch[k]; });
-        }
-        try { await updateDoc(ref(st.code), patch); } catch (e) { console.warn('[challenge] finish write failed', e); }
-        renderBar();
-        setTimeout(renderResult, 600);
+        try { await updateDoc(userRef(uid()), patch); } catch (e) { console.warn('[challenge] result write failed', e); }
+        try {
+            var mine = await getDoc(userRef(uid()));
+            var md = mine.exists() ? mine.data() : {};
+            st.myAt = st.role === 'host' ? tsMs((md.challenge || {}).hostFinishedAt) : tsMs((md.challengeGuest || {}).guestFinishedAt);
+        } catch (e) { }
+        pollOpponent(FINISH_POLL_TRIES);
     }
 
-    function winnerOf(d) {
-        var h = tsMs(d.hostFinishedAt), g = tsMs(d.guestFinishedAt);
-        var hd = !!d.hostDone, gd = !!d.guestDone;
-        if (hd && gd && h && g) {
-            if (h < g) return 'host';
-            if (g < h) return 'guest';
-            return 'draw';
+    // Read the other side's document until they have a finish time (or we give up).
+    async function pollOpponent(triesLeft) {
+        if (!st.cfg) return;
+        var oppUid = st.role === 'host' ? st.cfg.guestUid : st.cfg.hostUid;
+        if (!oppUid) { renderResult(); return; }
+        try {
+            var snap = await getDoc(userRef(oppUid));
+            if (snap.exists()) {
+                var d = snap.data();
+                var g = d.challengeGuest || {};
+                var h = d.challenge || {};
+                var res = st.role === 'host'
+                    ? { done: g.guestFinishedAt != null, score: g.guestScore, total: g.guestTotal, secs: g.guestSeconds, at: tsMs(g.guestFinishedAt) }
+                    : { done: h.hostFinishedAt != null, score: h.hostScore, total: h.hostTotal, secs: h.hostSeconds, at: tsMs(h.hostFinishedAt) };
+                if (res.done) { st.opp = res; renderResult(); return; }
+            }
+        } catch (e) { console.warn('[challenge] opponent read failed', e); }
+        if (triesLeft > 0) {
+            st.finishTimer = setTimeout(function () { pollOpponent(triesLeft - 1); }, FINISH_POLL_MS);
+        } else {
+            renderResult();
         }
-        if (hd && !gd) return 'host';
-        if (gd && !hd) return 'guest';
-        return null;
     }
 
     function renderResult() {
-        var d = st.data;
-        if (!d) return;
-        var hostDone = !!d.hostDone || (st.role === 'host' && st.finished);
-        var guestDone = !!d.guestDone || (st.role === 'guest' && st.finished);
-        var w = winnerOf(d);
-
-        var res = $('ch-result');
+        if (!st.cfg) return;
         var resultsView = $('view-results');
         if (!resultsView) return;
+        var res = $('ch-result');
         if (!res) {
             res = document.createElement('div');
             res.id = 'ch-result';
@@ -776,41 +716,38 @@ import {
             else resultsView.appendChild(res);
         }
 
-        var oppName = st.role === 'host' ? (d.guestName || 'Friend') : (d.hostName || 'Friend');
-        var myName = uname();
-        var myScore = st.role === 'host' ? d.hostScore : d.guestScore;
-        var oppScore = st.role === 'host' ? d.guestScore : d.hostScore;
-        var myTotal = st.role === 'host' ? d.hostTotal : d.guestTotal;
-        var oppTotal = st.role === 'host' ? d.guestTotal : d.hostTotal;
-        var mySec = st.role === 'host' ? d.hostSeconds : d.guestSeconds;
-        var oppSec = st.role === 'host' ? d.guestSeconds : d.hostSeconds;
-        if (myScore == null && st.finished) myScore = st.myScore;
-        if (myTotal == null && st.finished) myTotal = st.myTotal;
+        var oppName = st.role === 'host' ? (st.cfg.guestName || 'Your friend') : (st.cfg.hostName || 'Your friend');
+        var myScore = st.myScore, myTotal = st.myTotal, mySec = st.mySeconds;
+        var opp = st.opp;
 
-        var head;
-        if (!w) {
-            head = '⏳ ' + escapeHtml(oppName) + ' is still solving…';
-        } else if (w === 'draw') {
-            head = '🤝 It is a draw';
+        var head, note;
+        if (opp && opp.done) {
+            var mineWon;
+            if (st.myAt && opp.at) mineWon = st.myAt <= opp.at;
+            else mineWon = !opp.at;
+            head = mineWon ? '🏆 You win!' : ('🏆 ' + esc(oppName) + ' wins');
+            note = 'First to finish wins.';
+        } else if (st.finished) {
+            head = '⏳ Waiting for ' + esc(oppName) + '…';
+            note = 'You finished first. Their result shows up here when they are done.';
         } else {
-            var mineWon = (w === st.role);
-            head = mineWon ? '🏆 You win!' : ('🏆 ' + escapeHtml(oppName) + ' wins');
+            head = '⚔️ Race over';
+            note = '';
         }
 
         var rows = '';
-        rows += '<div class="ch-score-row"><span>' + escapeHtml(myName) + ' (you)</span><b>' +
-            (myScore == null ? '—' : myScore) + '/' + (myTotal == null ? '—' : myTotal) +
+        rows += '<div class="ch-score-row"><span>You</span><b>' + (myScore == null ? '—' : myScore) + '/' + (myTotal == null ? '—' : myTotal) +
             (mySec != null ? ' · ' + fmtDur(mySec) : '') + '</b></div>';
-        rows += '<div class="ch-score-row"><span>' + escapeHtml(oppName) + '</span><b>' +
-            (oppScore == null ? 'still solving' : (oppScore + '/' + (oppTotal == null ? '—' : oppTotal))) +
-            (oppSec != null ? ' · ' + fmtDur(oppSec) : '') + '</b></div>';
+        rows += '<div class="ch-score-row"><span>' + esc(oppName) + '</span><b>' +
+            (opp && opp.done ? ((opp.score == null ? '—' : opp.score) + '/' + (opp.total == null ? '—' : opp.total) + (opp.secs != null ? ' · ' + fmtDur(opp.secs) : '')) : 'still solving') + '</b></div>';
 
-        var note = w ? 'First to finish wins.' : 'Your result is in — waiting for the other side.';
         res.innerHTML = '<div class="ch-win">' + head + '</div>' + rows + '<div class="ch-note">' + note + '</div>';
 
-        if (!st.resultShown && w) {
+        if (!st.resultShown) {
             st.resultShown = true;
-            if (w === st.role && window.confetti) { try { confetti({ particleCount: 120, spread: 80, origin: { y: .5 } }); } catch (e) { } }
+            if (opp && opp.done && st.myAt && st.opp && st.opp.at && st.myAt <= st.opp.at && window.confetti) {
+                try { confetti({ particleCount: 120, spread: 80, origin: { y: .5 } }); } catch (e) { }
+            }
         }
         var bar = $('ch-bar');
         if (bar) bar.style.display = 'none';
@@ -830,6 +767,7 @@ import {
                 var r = origFinish.apply(this, arguments);
                 if (mine) {
                     var secs = st.startedAt ? (Date.now() - st.startedAt) / 1000 : 0;
+                    st.myAt = Date.now();   // local finish instant, refined below by the server stamp
                     submitResult(S.score, S.queue.length, secs);
                 }
                 return r;
@@ -840,7 +778,7 @@ import {
         if (typeof origAnswer === 'function') {
             window.handleAnswer = function () {
                 var r = origAnswer.apply(this, arguments);
-                try { trackProgress(); } catch (e) { }
+                try { if (st.started && !st.finished) renderBar(); } catch (e) { }
                 return r;
             };
         }
@@ -848,8 +786,6 @@ import {
         var origExit = window.exitQuiz;
         if (typeof origExit === 'function') {
             window.exitQuiz = function () {
-                var bar = $('ch-bar');
-                if (bar) bar.style.display = 'none';
                 document.body.classList.remove('ch-mode');
                 return origExit.apply(this, arguments);
             };
@@ -857,11 +793,23 @@ import {
 
         var origSwitch = window.switchMode;
         if (typeof origSwitch === 'function') {
-            window.switchMode = function () {
-                var bar = $('ch-bar');
-                if (bar) bar.style.display = 'none';
+            window.switchMode = function (mode) {
                 document.body.classList.remove('ch-mode');
+                if (mode === 'challenge') {
+                    try { origSwitch.call(this, 'dashboard'); } catch (e) { }
+                    showChallengeView();
+                    return;
+                }
                 return origSwitch.apply(this, arguments);
+            };
+        }
+
+        var origLaunch = window.launchQuiz;
+        if (typeof origLaunch === 'function') {
+            window.launchQuiz = function () {
+                if (!window.__chCreating) return origLaunch.apply(this, arguments);
+                window.__chCreating = false;
+                createFromStartModal();
             };
         }
     }
@@ -870,18 +818,16 @@ import {
 
     function handleDeepLink() {
         var code = null;
-        try {
-            var p = new URLSearchParams(location.search);
-            code = p.get('challenge');
-        } catch (e) { }
+        try { code = new URLSearchParams(location.search).get('challenge'); } catch (e) { }
         if (!code) return;
         code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
         if (code.length !== 6) return;
         waitForUser(function () {
             if (st.started) return;
-            openModal('join', code);
+            showChallengeView();
+            renderPage('home', code);
             var input = $('ch-code-in');
-            if (input) { input.value = code; input.focus(); }
+            if (input) { input.value = code; }
         });
     }
 
@@ -896,18 +842,14 @@ import {
         waitForUser(async function () {
             if (st.started) return;
             try {
-                var snap = await getDoc(ref(info.code));
-                if (!snap.exists()) { localStorage.removeItem('medStorm_ch_active'); return; }
-                var d = snap.data();
-                if (d.status === 'done') { localStorage.removeItem('medStorm_ch_active'); return; }
-                if (d.hostUid !== uid() && d.guestUid !== uid()) return;
-                st.code = info.code;
-                st.role = (d.hostUid === uid()) ? 'host' : 'guest';
-                st.data = d;
-                listen(info.code);
-                if (st.role === 'host' && !d.guestUid) { openModal('waiting'); }
-                else if (st.role === 'guest') { openModal('joining'); }
-                else if (d.startAt) { beginCountdown(d.startAt); }
+                var snap = await getDoc(userRef(uid()));
+                var d = snap.exists() ? snap.data() : {};
+                if (info.role === 'host' && d.challenge && d.challenge.code === info.code && d.challenge.status !== 'done') {
+                    st.code = info.code; st.role = 'host'; st.cfg = d.challenge;
+                    showChallengeView(); renderPage('waiting'); waitForGuest();
+                } else if (info.role === 'guest' && d.challengeGuest && d.challengeGuest.code === info.code) {
+                    try { localStorage.removeItem('medStorm_ch_active'); } catch (e) { }
+                }
             } catch (e) { }
         });
     }
@@ -918,15 +860,15 @@ import {
         var tries = 0;
         var iv = setInterval(function () {
             tries++;
-            injectEntry();
-            if ($('module-grid') || tries > 40) clearInterval(iv);
+            injectNav();
+            if ($('nav-history') || tries > 40) clearInterval(iv);
         }, 250);
         handleDeepLink();
-        setTimeout(restoreActive, 1200);
+        setTimeout(restoreActive, 1500);
     }
 
-    window.__chOpenCreate = function () { openModal('create'); };
-    window.__chOpenJoin = function () { openModal('join'); };
+    window.__chOpenCreate = function () { showChallengeView(); };
+    window.__chOpenJoin = function () { showChallengeView(); };
     window.__chState = st;
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
