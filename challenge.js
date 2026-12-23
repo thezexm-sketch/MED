@@ -677,6 +677,7 @@ import {
             };
         }
         try { await updateDoc(userRef(uid()), patch); } catch (e) { console.warn('[challenge] result write failed', e); }
+        try { renderResult(); } catch (e) { }
         try {
             var mine = await getDoc(userRef(uid()));
             var md = mine.exists() ? mine.data() : {};
@@ -831,10 +832,15 @@ import {
         if (code.length !== 6) return;
         waitForUser(function () {
             if (st.started) return;
-            showChallengeView();
-            renderPage('home', code);
-            var input = $('ch-code-in');
-            if (input) { input.value = code; }
+            var show = function () {
+                showChallengeView();
+                renderPage('home', code);
+                var input = $('ch-code-in');
+                if (input) { input.value = code; }
+            };
+            show();
+            setTimeout(show, 1500);   // the app's own onload can hide the view again
+            setTimeout(show, 4000);
         });
     }
 
