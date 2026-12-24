@@ -287,7 +287,9 @@ import {
         '#ch-bar{display:none;position:fixed;top:5px;left:0;right:0;z-index:9998;background:rgba(10,14,12,.95);',
         'border-bottom:1px solid rgba(255,255,255,.10);padding:6px 10px;backdrop-filter:blur(8px);}',
         'body.ch-mode.focus-mode #ch-bar{display:block;}',
-        'body.ch-mode #view-quiz{padding-top:96px;}',
+        'body.ch-mode .results-container{overflow-y:auto;padding-top:30px;}',
+        'body.ch-mode #view-results{overflow-y:auto;}',
+        'body.ch-mode #view-quiz{padding-top:var(--ch-bar-h,96px);}',
         '#ch-bar .ch-brow{display:flex;align-items:center;gap:8px;height:19px;}',
         '#ch-bar .ch-brow + .ch-brow{margin-top:2px;}',
         '#ch-bar .ch-bname{font-size:.68rem;font-weight:800;width:74px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-gray);}',
@@ -306,7 +308,8 @@ import {
         '.ch-pod{flex:1;max-width:150px;border-radius:16px 16px 12px 12px;padding:14px 8px 12px;text-align:center;position:relative;',
         'border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.05);}',
         '.ch-pod .ch-crown{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:1.5rem;}',
-        '.ch-pod .ch-pod-name{font-weight:800;font-size:.82rem;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+        '.ch-pod .ch-pod-name{font-weight:800;font-size:.82rem;margin:8px auto 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:126px;}',
+        '.ch-pod .ch-pod-rank{font-weight:900;font-size:.78rem;color:var(--text-gray);letter-spacing:.5px;}',
         '.ch-pod .ch-pod-score{font-weight:900;font-size:1.05rem;margin-top:2px;}',
         '.ch-pod .ch-pod-time{font-size:.7rem;color:var(--text-gray);}',
         '.ch-pod.p1{background:linear-gradient(180deg,rgba(245,197,66,.28),rgba(245,197,66,.06));border-color:rgba(245,197,66,.65);',
@@ -572,17 +575,22 @@ import {
             '<div class="ch-err" id="ch-err"></div></div>';
     }
 
-    function lobbyPoll() {
+    function lobbyPoll(delay) {
         if (st.lobbyTimer) clearTimeout(st.lobbyTimer);
         st.lobbyTimer = setTimeout(async function () {
             if (st.started || !st.code) return;
-            if (++st.lobbyPolls > LOBBY_MAX_POLLS) { setWaitText('This lobby is idle. Start when everyone is in.'); return; }
+            st.lobbyPolls++;
+            var slow = st.lobbyPolls > LOBBY_MAX_POLLS;
+            if (slow && st.lobbyPolls === LOBBY_MAX_POLLS + 1) {
+                setWaitText(st.role === 'host' ? 'Still waiting for players…' : 'Still waiting for the host…');
+            }
             try {
                 if (st.role === 'host') await hostScanJoins();
                 else await guestCheckStart();
             } catch (e) { console.warn('[challenge] lobby poll', e); }
-            lobbyPoll();
-        }, LOBBY_POLL_MS);
+            if (st.started) return;
+            lobbyPoll(slow ? 15000 : LOBBY_POLL_MS);
+        }, delay || LOBBY_POLL_MS);
     }
 
     async function hostScanJoins() {
@@ -711,6 +719,8 @@ import {
         var tick = function () {
             var left = startAt - Date.now();
             if (left <= 0) {
+                clearInterval(iv);
+                st.countIv = null;
                 box.classList.remove('active');
                 st.counting = false;
                 startExam();
@@ -720,30 +730,67 @@ import {
         };
         tick();
         var iv = setInterval(tick, 100);
+        st.countIv = iv;
         st.timers.push(iv);
     }
 
-    async function startExam() {
-        if (st.started || !st.cfg) return;
-        var c = st.cfg, mod = c.module;
-        if (!st.solved) { try { await loadSolvedSet(mod); } catch (e) { } }
-        if (!(await ensureModule(mod))) { toast('Could not load the questions for this challenge.', 'error'); return; }
-        var qs = resolveKeys(mod, c);
-        if (!qs.length) {
-            try { if (window.fetchSingleModuleFromDB) await window.fetchSingleModuleFromDB(mod, true); } catch (e) { }
-            qs = resolveKeys(mod, c);
-        }
-        if (!qs.length) { toast('No questions available for this challenge.', 'error'); return; }
+    function failStart(msg) {
+        st.started = false;
+        st.starting = false;
+        if (st.countIv) { clearInterval(st.countIv); st.countIv = null; }
+        st.counting = false;
+        toast(msg, 'error');
+        if (st.role !== 'guest' || !st.cfg) return;
+        var host = page();
+        if (!host) return;
+        var w = $('ch-wait-txt');
+        if (w) w.textContent = msg;
+        if ($('ch-retry')) return;
+        var wrap = document.createElement('div');
+        wrap.id = 'ch-retry';
+        wrap.style.cssText = 'text-align:center;margin:16px 0 4px;';
+        var b = document.createElement('button');
+        b.className = 'ch-btn';
+        b.type = 'button';
+        b.textContent = 'Start now';
+        b.onclick = function () { wrap.remove(); startExam(); };
+        wrap.appendChild(b);
+        host.appendChild(wrap);
+    }
 
-        st.started = true;
-        st.startedAt = Date.now();
+    async function startExam() {
+        if (st.started || st.starting || !st.cfg) return;
+        st.starting = true;
+        var c = st.cfg, mod = c.module;
+        try {
+            if (!st.solved) { try { await loadSolvedSet(mod); } catch (e) { } }
+            var ok = false;
+            for (var a = 0; a < 3 && !ok; a++) {
+                ok = await ensureModule(mod);
+                if (!ok) await new Promise(function (r) { setTimeout(r, 700); });
+            }
+            if (!ok) { st.starting = false; failStart('Could not load the questions. Tap start to retry.'); return; }
+            var qs = resolveKeys(mod, c);
+            if (!qs.length) {
+                try { if (window.fetchSingleModuleFromDB) await window.fetchSingleModuleFromDB(mod, true); } catch (e) { }
+                qs = resolveKeys(mod, c);
+            }
+            if (!qs.length) { st.starting = false; failStart('No questions available for this challenge.'); return; }
+            var S = window._getInternalSession ? window._getInternalSession() : null;
+            for (var b = 0; b < 10 && !S; b++) {
+                await new Promise(function (r) { setTimeout(r, 250); });
+                S = window._getInternalSession ? window._getInternalSession() : null;
+            }
+            if (!S) { st.starting = false; failStart('The quiz screen is not ready. Tap start to retry.'); return; }
+
+            st.started = true;
+            st.starting = false;
+            st.startedAt = Date.now();
         st.finished = false;
         st.resultShown = false;
         st.myTotal = qs.length;
         st.lastProgSent = -1;
 
-        var S = window._getInternalSession ? window._getInternalSession() : null;
-        if (!S) return;
         S.module = mod;
         S.mode = 'normal';
         S.quizMode = 'exam';
@@ -769,6 +816,10 @@ import {
         var old = $('ch-result'); if (old) old.remove();
         renderBar();
         boardPoll();
+        } catch (e) {
+            console.warn('[challenge] start', e);
+            failStart('Could not start the challenge. Tap start to retry.');
+        }
     }
 
     /* ---------------- board ---------------- */
@@ -798,8 +849,7 @@ import {
         var total = st.myTotal || (st.cfg && st.cfg.count) || 0;
         var rows = boardRows();
         rows.sort(function (a, b) { return (b.done ? 1 : 0) - (a.done ? 1 : 0) || (b.prog || 0) - (a.prog || 0); });
-        var qv = $('view-quiz');
-        if (qv) qv.style.paddingTop = (bar.offsetHeight + 10) + 'px';
+        document.documentElement.style.setProperty('--ch-bar-h', (bar.offsetHeight + 12) + 'px');
         bar.innerHTML = rows.map(function (r) {
             var pct = total ? Math.min(100, Math.round((r.prog || 0) / total * 100)) : 0;
             return '<div class="ch-brow' + (r.me ? ' me' : '') + (r.done ? ' done' : '') + '">' +
@@ -993,6 +1043,7 @@ import {
                 if (!r) return '';
                 var cls = i === 0 ? 'p1' : (i === 1 ? 'p2' : 'p3');
                 return '<div class="ch-pod ' + cls + '">' + (i === 0 ? '<div class="ch-crown">👑</div>' : '') +
+                    '<div class="ch-pod-rank">#' + (i + 1) + '</div>' +
                     avatarHtml(r.photo, r.name, i === 0 ? 56 : 44) +
                     '<div class="ch-pod-name">' + esc(r.name) + (r.me ? ' (you)' : '') + '</div>' +
                     '<div class="ch-pod-score">' + (r.done ? (r.score + '/' + (r.total || '?')) : '…') + '</div>' +
