@@ -665,6 +665,12 @@ import {
 
     /* ---------------- join ---------------- */
 
+    function withTimeout(p, ms, msg) {
+        return Promise.race([p, new Promise(function (_, rj) {
+            setTimeout(function () { rj(new Error(msg || 'The connection is slow. Check your internet and try again.')); }, ms);
+        })]);
+    }
+
     async function doJoin(rawCode) {
         var code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         var err = $('ch-err');
@@ -674,7 +680,7 @@ import {
         var btn = $('ch-join-go');
         if (btn) { btn.disabled = true; btn.textContent = 'Joining…'; }
         try {
-            var snap = await getDocs(query(collection(window.db, 'users'), where('challenge.code', '==', code), limit(1)));
+            var snap = await withTimeout(getDocs(query(collection(window.db, 'users'), where('challenge.code', '==', code), limit(1))), 15000, 'Could not reach the server. Check your internet and tap Join again.');
             if (snap.empty) throw new Error('No challenge with that code. Check it and try again.');
             var hostDoc = snap.docs[0];
             var cfg = hostDoc.data().challenge || {};
@@ -687,14 +693,14 @@ import {
             var photo = '';
             try { photo = await new Promise(function (res) { shrinkPhoto(myPhoto(), res); }); } catch (e) { }
             st.myPhotoCache = photo;
-            await updateDoc(userRef(uid()), {
+            await withTimeout(updateDoc(userRef(uid()), {
                 challengeGuest: {
                     code: code, hostUid: cfg.hostUid || hostDoc.id, hostName: cfg.hostName || 'Host',
                     guestName: uname(), photo: photo, module: cfg.module, count: cfg.count,
                     joinedAt: serverTimestamp(), status: 'solving', prog: 0,
                     guestScore: null, guestTotal: null, guestSeconds: null, guestFinishedAt: null
                 }
-            });
+            }), 20000, 'The server is not answering. Check your internet and tap Join again.');
             st.code = code; st.role = 'guest'; st.cfg = cfg;
             st.started = false; st.finished = false; st.resultShown = false;
             try { localStorage.setItem('medStorm_ch_active', JSON.stringify({ code: code, role: 'guest', at: Date.now() })); } catch (e) { }
