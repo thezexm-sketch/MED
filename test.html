@@ -14488,15 +14488,19 @@
         window.toggleQuestionFlag = toggleQuestionFlag;
 
         // --- "Save my choices" for Solve setup modal (localStorage only, zero Firebase usage) ---
-        function getSolveChoicesStorageKey(modName) {
-            return 'medStorm_solveChoices_' + encodeURIComponent(String(modName || ''));
+        // scope: 'solve' (default, the normal Solve modal) or 'challenge' (the online-challenge setup,
+        // which reuses this modal). Two separate keys, so a race setup and a normal solve setup never
+        // overwrite each other.
+        function getSolveChoicesStorageKey(modName, scope) {
+            const prefix = scope === 'challenge' ? 'medStorm_challengeChoices_' : 'medStorm_solveChoices_';
+            return prefix + encodeURIComponent(String(modName || ''));
         }
         window.getSolveChoicesStorageKey = getSolveChoicesStorageKey;
 
-        function readSavedSolveChoices(modName) {
+        function readSavedSolveChoices(modName, scope) {
             if (!modName) return null;
             try {
-                const raw = localStorage.getItem(getSolveChoicesStorageKey(modName));
+                const raw = localStorage.getItem(getSolveChoicesStorageKey(modName, scope));
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
                 if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
@@ -14524,15 +14528,15 @@
         }
         window.readSavedSolveChoices = readSavedSolveChoices;
 
-        function deleteSavedSolveChoices(modName) {
+        function deleteSavedSolveChoices(modName, scope) {
             if (!modName) return;
             try {
-                localStorage.removeItem(getSolveChoicesStorageKey(modName));
+                localStorage.removeItem(getSolveChoicesStorageKey(modName, scope));
             } catch (e) { }
         }
         window.deleteSavedSolveChoices = deleteSavedSolveChoices;
 
-        function saveCurrentSolveChoices(modName) {
+        function saveCurrentSolveChoices(modName, scope) {
             if (!modName) return;
             try {
                 const customInput = document.getElementById('custom-count');
@@ -14558,7 +14562,7 @@
                     customCnt,
                     qm: Session.quizMode === 'exam' ? 'exam' : 'tutor'
                 };
-                localStorage.setItem(getSolveChoicesStorageKey(modName), JSON.stringify(payload));
+                localStorage.setItem(getSolveChoicesStorageKey(modName, scope), JSON.stringify(payload));
             } catch (e) {
                 console.warn('Failed to save solve choices:', e);
             }
@@ -14567,7 +14571,7 @@
 
         function onSaveChoicesToggleChange(isOn) {
             if (!isOn && Session && Session.module) {
-                deleteSavedSolveChoices(Session.module);
+                deleteSavedSolveChoices(Session.module, window.__chCreating ? 'challenge' : 'solve');
             }
         }
         window.onSaveChoicesToggleChange = onSaveChoicesToggleChange;
@@ -14605,7 +14609,7 @@
 
         function restoreSavedSolveChoices(modName, opts = {}) {
             const toggle = document.getElementById('save-choices-toggle');
-            const saved = readSavedSolveChoices(modName);
+            const saved = readSavedSolveChoices(modName, opts.scope);
             if (toggle) toggle.checked = !!(saved && saved.on);
             if (!saved || !saved.on) return false;
 
@@ -15020,7 +15024,7 @@
             }
             if (typeof updateAvailableQuestionsCount === 'function')
                 updateAvailableQuestionsCount();
-            restoreSavedSolveChoices(modName, { isFavorites: false });
+            restoreSavedSolveChoices(modName, { isFavorites: false, scope: window.__chCreating ? 'challenge' : 'solve' });
         }
         window.filterSubjects = function () {
             const input = document.getElementById('subject-search').value.toLowerCase();
@@ -15173,11 +15177,12 @@
                 return;
             }
 
+            const choicesScope = window.__chCreating ? 'challenge' : 'solve';
             const saveChoicesToggle = document.getElementById('save-choices-toggle');
             if (saveChoicesToggle && saveChoicesToggle.checked) {
-                saveCurrentSolveChoices(Session.module);
+                saveCurrentSolveChoices(Session.module, choicesScope);
             } else {
-                deleteSavedSolveChoices(Session.module);
+                deleteSavedSolveChoices(Session.module, choicesScope);
             }
 
             let count = Session.settings.count;
@@ -29683,6 +29688,33 @@
             else window.addEventListener("load", schedule, { once: true });
         })();
     </script>
+
+<script>
+    /* Challenge setup memory (2026-12-24)
+       A challenge reuses the Solve setup modal, but the race is created by challenge.js's own path,
+       which never reaches launchQuiz - so "Save my choices" was never written in challenge mode and
+       the setup was lost every time. Remember (or forget) it here, on the Start click, before
+       challenge.js reads the modal. Challenge setups use their own key ('challenge' scope) so they
+       never overwrite the normal Solve setup, and vice versa. */
+    (function () {
+        'use strict';
+        document.addEventListener('click', function (e) {
+            if (!window.__chCreating) return;   // normal solve: launchQuiz does its own save
+            var t = e.target;
+            var btn = t && t.closest ? t.closest('#start-modal .modal-right-col button.action-btn') : null;
+            if (!btn) return;
+            var S = window._getInternalSession ? window._getInternalSession() : null;
+            var mod = S && S.module;
+            if (!mod) return;
+            var toggle = document.getElementById('save-choices-toggle');
+            if (toggle && toggle.checked) {
+                if (window.saveCurrentSolveChoices) window.saveCurrentSolveChoices(mod, 'challenge');
+            } else if (window.deleteSavedSolveChoices) {
+                window.deleteSavedSolveChoices(mod, 'challenge');
+            }
+        }, true);
+    })();
+</script>
 
 <script type="module" src="challenge.js?v=18"></script>
 </body>
