@@ -287,7 +287,7 @@ import {
         '#ch-bar{display:none;position:fixed;top:5px;left:0;right:0;z-index:9998;background:rgba(10,14,12,.95);',
         'border-bottom:1px solid rgba(255,255,255,.10);padding:6px 10px;backdrop-filter:blur(8px);}',
         'body.ch-mode.focus-mode #ch-bar{display:block;}',
-        'body.ch-mode .results-container{overflow-y:auto;padding-top:30px;}',
+        'body.ch-mode .results-container{overflow-y:auto;justify-content:flex-start;padding-top:12px;}',
         'body.ch-mode #view-results{overflow-y:auto;}',
         'body.ch-mode #view-quiz{padding-top:var(--ch-bar-h,96px);}',
         '#ch-bar .ch-brow{display:flex;align-items:center;gap:8px;height:19px;}',
@@ -890,7 +890,8 @@ import {
                     var h = hs.data().challenge || {};
                     st.cfg.players = h.players || st.cfg.players;
                     st.cfg.startAt = h.startAt || st.cfg.startAt;
-                    out.push({ uid: hostUid, prog: h.hostProg || 0, score: h.hostScore, done: h.hostFinishedAt != null });
+                    out.push({ uid: hostUid, prog: h.hostProg || 0, score: h.hostScore, done: h.hostFinishedAt != null,
+                        seconds: h.hostSeconds != null ? h.hostSeconds : null, at: h.hostFinishedAt != null ? tsMs(h.hostFinishedAt) : null });
                 }
             } catch (e) { }
         } else {
@@ -902,7 +903,8 @@ import {
                 var s = await getDoc(userRef(others[i].uid));
                 if (s.exists()) {
                     var g = s.data().challengeGuest || {};
-                    if (g.code === st.code) out.push({ uid: others[i].uid, prog: g.prog || 0, score: g.guestScore, done: g.guestFinishedAt != null });
+                    if (g.code === st.code) out.push({ uid: others[i].uid, prog: g.prog || 0, score: g.guestScore, done: g.guestFinishedAt != null,
+                        seconds: g.guestSeconds != null ? g.guestSeconds : null, at: g.guestFinishedAt != null ? tsMs(g.guestFinishedAt) : null });
                 }
             } catch (e) { }
         }
