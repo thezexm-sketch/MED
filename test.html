@@ -18640,67 +18640,137 @@
         let fcIndex = 0;
         let fcScores = [];
 
-        async function loadParasitologySpotsFromDB(forceRefresh = false) {
+        // ---- Practical bank freshness (2026-12-24) -------------------------------------------------
+        // Same pattern as the theory modules: one small content/metadata read at most every 5 minutes
+        // (shared with the theory check, so an unchanged page costs no extra reads), and a practical
+        // bank document is downloaded again only when its "<docId>_updatedAt" stamp in content/metadata
+        // has moved. A cached copy is never stamped as current: if the metadata read or the document
+        // read fails, or the document comes from the Firestore cache instead of the server, the old
+        // copy stays and nothing is stamped, so the next load tries again.
+        const PRACTICAL_STAMP_PREFIX = 'medStorm_practical_stamp_';
+        const PRACTICAL_STAMP_TTL_MS = 5 * 60 * 1000;
+
+        window.PRACTICAL_BANKS = {
+            parasitology: { docId: 'practical_parasitology_spots', cacheKey: 'medStorm_cache_para_spots', varName: 'parasitologySpots' },
+            microbiology: { docId: 'practical_microbiology_spots', cacheKey: 'medStorm_cache_micro_spots', varName: 'microbiologySpots' },
+            bio: { docId: 'practical_bio_spots', cacheKey: 'medStorm_cache_bio_spots', varName: 'bioSpots' },
+            physio: { docId: 'practical_physio_spots', cacheKey: 'medStorm_cache_physio_spots', varName: 'physiologySpots' },
+            anatomy: { docId: 'practical_anatomy_spots', cacheKey: 'medStorm_cache_anatomy_spots', varName: 'anatomySpots' },
+            atlas: { docId: 'practical_atlas_spots', cacheKey: 'medStorm_cache_atlas_spots', varName: 'eguAtlasSpots' },
+            histo: { docId: 'practical_histo_spots', cacheKey: 'medStorm_cache_histo_spots', varName: 'histoslides' },
+            found_physio: { docId: 'practical_found_physio_spots', cacheKey: 'medStorm_cache_found_physio_spots', varName: 'physiologyFoundSpots' },
+            found_histo: { docId: 'practical_found_histo_spots', cacheKey: 'medStorm_cache_found_histo_spots', varName: 'histologyFoundSpots' },
+            found_bio: { docId: 'practical_found_bio_spots', cacheKey: 'medStorm_cache_found_bio_spots', varName: 'biochemistryFoundSpots' },
+            found_anatomy: { docId: 'practical_found_anatomy_spots', cacheKey: 'medStorm_cache_found_anatomy_spots', varName: 'anatomyFoundSpots' },
+            blood_physio: { docId: 'practical_blood_physio_spots', cacheKey: 'medStorm_cache_blood_physio_spots', varName: 'physiologyBloodSpots' },
+            blood_histo: { docId: 'practical_blood_histo_spots', cacheKey: 'medStorm_cache_blood_histo_spots', varName: 'histologyBloodSpots' },
+            blood_bio: { docId: 'practical_blood_bio_spots', cacheKey: 'medStorm_cache_blood_bio_spots', varName: 'biochemistryBloodSpots' },
+            git_physio: { docId: 'practical_git_physio_spots', cacheKey: 'medStorm_cache_git_physio_spots', varName: 'physiologyGitSpots' },
+            git_histo: { docId: 'practical_git_histo_spots', cacheKey: 'medStorm_cache_git_histo_spots', varName: 'histologyGitSpots' },
+            git_bio: { docId: 'practical_git_bio_spots', cacheKey: 'medStorm_cache_git_bio_spots', varName: 'biochemistryGitSpots' },
+            git_anatomy: { docId: 'practical_git_anatomy_spots', cacheKey: 'medStorm_cache_git_anatomy_spots', varName: 'anatomyGitSpots' },
+            git_atlas: { docId: 'practical_git_atlas_spots', cacheKey: 'medStorm_cache_git_atlas_spots', varName: 'atlasAnatomyGitSpots' }
+        };
+
+        function getPracticalBankStamp(docId) {
+            try { return localStorage.getItem(PRACTICAL_STAMP_PREFIX + docId) || ''; } catch (e) { return ''; }
+        }
+
+        function setPracticalBankStamp(docId, stamp) {
             try {
-                if (!forceRefresh) {
-                    if (window.parasitologySpots && Array.isArray(window.parasitologySpots) && window.parasitologySpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_para_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.parasitologySpots = parsed;
+                if (stamp !== null && stamp !== undefined && stamp !== '') {
+                    localStorage.setItem(PRACTICAL_STAMP_PREFIX + docId, String(stamp));
+                }
+            } catch (e) { }
+        }
+
+        function readCachedPracticalBank(cacheKey) {
+            try {
+                const cached = localStorage.getItem(cacheKey);
+                if (!cached) return null;
+                const parsed = JSON.parse(cached);
+                return (Array.isArray(parsed) && parsed.length > 0) ? parsed : null;
+            } catch (e) { return null; }
+        }
+
+        // The stamp published for this bank in content/metadata, or null when it cannot be established.
+        async function getPracticalBankServerStamp(docId) {
+            try {
+                if (!window.lastMetadataFetchTime || (Date.now() - window.lastMetadataFetchTime > PRACTICAL_STAMP_TTL_MS)) {
+                    if (typeof window.checkServerMetadata === 'function') await window.checkServerMetadata(true);
+                }
+                const meta = window.serverMetadata;
+                if (!meta) return null;
+                const stamp = meta[docId + '_updatedAt'];
+                return (stamp === undefined || stamp === null) ? null : stamp;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function loadPracticalBankFromDB(docId, cacheKey, varName, forceRefresh = false) {
+            try {
+                const serverStamp = await getPracticalBankServerStamp(docId);
+                const stampMoved = (serverStamp !== null && String(serverStamp) !== String(getPracticalBankStamp(docId)));
+
+                if (!forceRefresh && !stampMoved) {
+                    if (window[varName] && Array.isArray(window[varName]) && window[varName].length > 0) return;
+                    const cached = readCachedPracticalBank(cacheKey);
+                    if (cached) { window[varName] = cached; return; }
+                }
+
+                if (!(window.db && window.doc && (window.getDocFromServer || window.getDoc))) return;
+
+                const ref = window.doc(window.db, "content", docId);
+                let docSnap = null;
+                let servedFromCache = false;
+                try {
+                    if (window.getDocFromServer) {
+                        docSnap = await window.getDocFromServer(ref);
+                    } else {
+                        docSnap = await window.getDoc(ref);
+                        servedFromCache = !!(docSnap && docSnap.metadata && docSnap.metadata.fromCache);
+                    }
+                } catch (e) {
+                    servedFromCache = true;
+                    console.warn("Practical bank server read failed, keeping the cached copy:", docId, e);
+                }
+
+                if (docSnap && docSnap.exists()) {
+                    if (docSnap.metadata && docSnap.metadata.fromCache) servedFromCache = true;
+                    const data = docSnap.data() || {};
+                    const spots = data.spots || data.questionsList;
+                    if (Array.isArray(spots) && spots.length > 0) {
+                        if (!servedFromCache) {
+                            window[varName] = spots;
+                            try { localStorage.setItem(cacheKey, JSON.stringify(spots)); } catch (e) { }
+                            if (serverStamp !== null) setPracticalBankStamp(docId, serverStamp);
                             return;
                         }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_parasitology_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.parasitologySpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_para_spots', JSON.stringify(spots));
-                            } catch (e) { }
+                        if (!window[varName] || !Array.isArray(window[varName]) || window[varName].length === 0) {
+                            window[varName] = spots;
                         }
                     }
                 }
+
+                if (!window[varName] || !Array.isArray(window[varName]) || window[varName].length === 0) {
+                    const cached = readCachedPracticalBank(cacheKey);
+                    if (cached) window[varName] = cached;
+                }
             } catch (e) {
-                console.warn("Could not load practical spots from DB:", e);
+                console.warn("Could not load practical bank from DB:", docId, e);
             }
+        }
+        window.loadPracticalBankFromDB = loadPracticalBankFromDB;
+        // ---------------------------------------------------------------------------------------------
+
+        async function loadParasitologySpotsFromDB(forceRefresh = false) {
+            return loadPracticalBankFromDB('practical_parasitology_spots', 'medStorm_cache_para_spots', 'parasitologySpots', forceRefresh);
         }
         window.loadParasitologySpotsFromDB = loadParasitologySpotsFromDB;
 
         async function loadMicrobiologySpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.microbiologySpots && Array.isArray(window.microbiologySpots) && window.microbiologySpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_micro_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.microbiologySpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_microbiology_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.microbiologySpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_micro_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load microbiology practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_microbiology_spots', 'medStorm_cache_micro_spots', 'microbiologySpots', forceRefresh);
         }
         window.loadMicrobiologySpotsFromDB = loadMicrobiologySpotsFromDB;
 
@@ -18769,568 +18839,87 @@
         window.loadPharmacologyPracticalFromDB = loadPharmacologyPracticalFromDB;
 
         async function loadBioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.bioSpots && Array.isArray(window.bioSpots) && window.bioSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_bio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.bioSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_bio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.bioSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_bio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load bio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_bio_spots', 'medStorm_cache_bio_spots', 'bioSpots', forceRefresh);
         }
         window.loadBioSpotsFromDB = loadBioSpotsFromDB;
 
         async function loadPhysioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.physiologySpots && Array.isArray(window.physiologySpots) && window.physiologySpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_physio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.physiologySpots = parsed;
-                            window.physioSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_physio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.physiologySpots = spots;
-                            window.physioSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_physio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load physio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_physio_spots', 'medStorm_cache_physio_spots', 'physiologySpots', forceRefresh);
         }
         window.loadPhysioSpotsFromDB = loadPhysioSpotsFromDB;
 
         async function loadAnatomySpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.anatomySpots && Array.isArray(window.anatomySpots) && window.anatomySpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_anatomy_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.anatomySpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_anatomy_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.anatomySpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_anatomy_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load anatomy practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_anatomy_spots', 'medStorm_cache_anatomy_spots', 'anatomySpots', forceRefresh);
         }
         window.loadAnatomySpotsFromDB = loadAnatomySpotsFromDB;
 
         async function loadAtlasSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.eguAtlasSpots && Array.isArray(window.eguAtlasSpots) && window.eguAtlasSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_atlas_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.eguAtlasSpots = parsed;
-                            window.atlasSpots = parsed;
-                            window.anatomyAtlasSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_atlas_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.eguAtlasSpots = spots;
-                            window.atlasSpots = spots;
-                            window.anatomyAtlasSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_atlas_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load atlas anatomy spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_atlas_spots', 'medStorm_cache_atlas_spots', 'eguAtlasSpots', forceRefresh);
         }
         window.loadAtlasSpotsFromDB = loadAtlasSpotsFromDB;
 
         async function loadHistoSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.histoslides && Array.isArray(window.histoslides) && window.histoslides.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_histo_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.histoslides = parsed;
-                            window.histoSpots = parsed;
-                            window.histoSlides = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_histo_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.histoslides = spots;
-                            window.histoSpots = spots;
-                            window.histoSlides = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_histo_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load histology practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_histo_spots', 'medStorm_cache_histo_spots', 'histoslides', forceRefresh);
         }
         window.loadHistoSpotsFromDB = loadHistoSpotsFromDB;
 
         async function loadFoundPhysioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.physiologyFoundSpots && Array.isArray(window.physiologyFoundSpots) && window.physiologyFoundSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_found_physio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.physiologyFoundSpots = parsed;
-                            window.physioFoundSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_found_physio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.physiologyFoundSpots = spots;
-                            window.physioFoundSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_found_physio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load foundation physio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_found_physio_spots', 'medStorm_cache_found_physio_spots', 'physiologyFoundSpots', forceRefresh);
         }
         window.loadFoundPhysioSpotsFromDB = loadFoundPhysioSpotsFromDB;
 
         async function loadFoundHistoSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.histologyFoundSpots && Array.isArray(window.histologyFoundSpots) && window.histologyFoundSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_found_histo_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.histologyFoundSpots = parsed;
-                            window.histoFoundSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_found_histo_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.histologyFoundSpots = spots;
-                            window.histoFoundSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_found_histo_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load foundation histo practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_found_histo_spots', 'medStorm_cache_found_histo_spots', 'histologyFoundSpots', forceRefresh);
         }
         window.loadFoundHistoSpotsFromDB = loadFoundHistoSpotsFromDB;
 
         async function loadFoundBioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.biochemistryFoundSpots && Array.isArray(window.biochemistryFoundSpots) && window.biochemistryFoundSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_found_bio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.biochemistryFoundSpots = parsed;
-                            window.bioFoundSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_found_bio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.biochemistryFoundSpots = spots;
-                            window.bioFoundSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_found_bio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load foundation bio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_found_bio_spots', 'medStorm_cache_found_bio_spots', 'biochemistryFoundSpots', forceRefresh);
         }
         window.loadFoundBioSpotsFromDB = loadFoundBioSpotsFromDB;
 
         async function loadFoundAnatomySpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.anatomyFoundSpots && Array.isArray(window.anatomyFoundSpots) && window.anatomyFoundSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_found_anatomy_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.anatomyFoundSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_found_anatomy_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.anatomyFoundSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_found_anatomy_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load foundation anatomy practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_found_anatomy_spots', 'medStorm_cache_found_anatomy_spots', 'anatomyFoundSpots', forceRefresh);
         }
         window.loadFoundAnatomySpotsFromDB = loadFoundAnatomySpotsFromDB;
 
         async function loadBloodPhysioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.physiologyBloodSpots && Array.isArray(window.physiologyBloodSpots) && window.physiologyBloodSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_blood_physio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.physiologyBloodSpots = parsed;
-                            window.physioBloodSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_blood_physio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.physiologyBloodSpots = spots;
-                            window.physioBloodSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_blood_physio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load blood physio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_blood_physio_spots', 'medStorm_cache_blood_physio_spots', 'physiologyBloodSpots', forceRefresh);
         }
         window.loadBloodPhysioSpotsFromDB = loadBloodPhysioSpotsFromDB;
 
         async function loadBloodHistoSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.histologyBloodSpots && Array.isArray(window.histologyBloodSpots) && window.histologyBloodSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_blood_histo_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.histologyBloodSpots = parsed;
-                            window.histoBloodSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_blood_histo_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.histologyBloodSpots = spots;
-                            window.histoBloodSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_blood_histo_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load blood histo practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_blood_histo_spots', 'medStorm_cache_blood_histo_spots', 'histologyBloodSpots', forceRefresh);
         }
         window.loadBloodHistoSpotsFromDB = loadBloodHistoSpotsFromDB;
 
         async function loadBloodBioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.biochemistryBloodSpots && Array.isArray(window.biochemistryBloodSpots) && window.biochemistryBloodSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_blood_bio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.biochemistryBloodSpots = parsed;
-                            window.bioBloodSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_blood_bio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.biochemistryBloodSpots = spots;
-                            window.bioBloodSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_blood_bio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load blood bio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_blood_bio_spots', 'medStorm_cache_blood_bio_spots', 'biochemistryBloodSpots', forceRefresh);
         }
         window.loadBloodBioSpotsFromDB = loadBloodBioSpotsFromDB;
 
         async function loadGitPhysioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.physiologyGitSpots && Array.isArray(window.physiologyGitSpots) && window.physiologyGitSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_git_physio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.physiologyGitSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_physio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.physiologyGitSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_git_physio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load git physio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_git_physio_spots', 'medStorm_cache_git_physio_spots', 'physiologyGitSpots', forceRefresh);
         }
         window.loadGitPhysioSpotsFromDB = loadGitPhysioSpotsFromDB;
 
         async function loadGitHistoSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.histologyGitSpots && Array.isArray(window.histologyGitSpots) && window.histologyGitSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_git_histo_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.histologyGitSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_histo_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.histologyGitSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_git_histo_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load git histo practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_git_histo_spots', 'medStorm_cache_git_histo_spots', 'histologyGitSpots', forceRefresh);
         }
         window.loadGitHistoSpotsFromDB = loadGitHistoSpotsFromDB;
 
         async function loadGitBioSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.biochemistryGitSpots && Array.isArray(window.biochemistryGitSpots) && window.biochemistryGitSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_git_bio_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.biochemistryGitSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_bio_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.biochemistryGitSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_git_bio_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load git bio practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_git_bio_spots', 'medStorm_cache_git_bio_spots', 'biochemistryGitSpots', forceRefresh);
         }
         window.loadGitBioSpotsFromDB = loadGitBioSpotsFromDB;
 
         async function loadGitAnatomySpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.anatomyGitSpots && Array.isArray(window.anatomyGitSpots) && window.anatomyGitSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_git_anatomy_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.anatomyGitSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_anatomy_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.anatomyGitSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_git_anatomy_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load git anatomy practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_git_anatomy_spots', 'medStorm_cache_git_anatomy_spots', 'anatomyGitSpots', forceRefresh);
         }
         window.loadGitAnatomySpotsFromDB = loadGitAnatomySpotsFromDB;
 
         async function loadGitAtlasSpotsFromDB(forceRefresh = false) {
-            try {
-                if (!forceRefresh) {
-                    if (window.atlasAnatomyGitSpots && Array.isArray(window.atlasAnatomyGitSpots) && window.atlasAnatomyGitSpots.length > 0) return;
-                    const cached = localStorage.getItem('medStorm_cache_git_atlas_spots');
-                    if (cached) {
-                        const parsed = JSON.parse(cached);
-                        if (Array.isArray(parsed) && parsed.length > 0) {
-                            window.atlasAnatomyGitSpots = parsed;
-                            return;
-                        }
-                    }
-                }
-                if (window.db && window.doc && window.getDoc) {
-                    const docSnap = await window.getDoc(window.doc(window.db, "content", "practical_git_atlas_spots"));
-                    if (docSnap && docSnap.exists()) {
-                        const data = docSnap.data();
-                        const spots = data.spots || data.questionsList;
-                        if (Array.isArray(spots) && spots.length > 0) {
-                            window.atlasAnatomyGitSpots = spots;
-                            try {
-                                localStorage.setItem('medStorm_cache_git_atlas_spots', JSON.stringify(spots));
-                            } catch (e) { }
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not load git atlas practical spots from DB:", e);
-            }
+            return loadPracticalBankFromDB('practical_git_atlas_spots', 'medStorm_cache_git_atlas_spots', 'atlasAnatomyGitSpots', forceRefresh);
         }
         window.loadGitAtlasSpotsFromDB = loadGitAtlasSpotsFromDB;
 
@@ -20767,7 +20356,7 @@
             }, 1000);
         }
 
-        function startPracticalSession(type = 'parasitology', forceRestart = false) {
+        async function startPracticalSession(type = 'parasitology', forceRestart = false) {
             const curYear = String((AppState && AppState.year) || window.currentPracticalYear || localStorage.getItem('medStorm_year') || '1');
             const isBio = (type === 'bio' || type === 'biochemistry' || type === 'found_bio' || type === 'blood_bio' || type === 'git_bio');
             const isHisto = (type === 'histo' || type === 'histology' || type === 'found_histo' || type === 'blood_histo' || type === 'git_histo');
@@ -20931,6 +20520,16 @@
                 sessionTitle = '📖 ATLAS ANATOMY Practical (EGU)';
                 sessionIcon = '📖';
             }
+
+            // Practical bank freshness at session start (2026-12-24): same idea as the theory
+            // exam-start check - one small metadata read at most every 5 minutes, and the bank is
+            // downloaded again only when its published stamp has moved.
+            try {
+                const _bank = (window.PRACTICAL_BANKS || {})[type];
+                if (_bank && typeof window.loadPracticalBankFromDB === 'function') {
+                    await window.loadPracticalBankFromDB(_bank.docId, _bank.cacheKey, _bank.varName, false);
+                }
+            } catch (e) { }
 
             let spots = window[targetVar];
             if (isYear1Target) {
