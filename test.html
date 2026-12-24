@@ -29698,6 +29698,15 @@
        never overwrite the normal Solve setup, and vice versa. */
     (function () {
         'use strict';
+        // challenge.js leaves __chCreating on when the setup modal is closed without starting a race,
+        // which would send a later normal solve's setup to the challenge key. Clear it on every close.
+        function clearChallengeSetup() { if (window.__chCreating) window.__chCreating = false; }
+        if (typeof window.closeModal === 'function' && !window.__chCloseWrapped) {
+            var origCloseModal = window.closeModal;
+            window.closeModal = function () { clearChallengeSetup(); return origCloseModal.apply(this, arguments); };
+            window.__chCloseWrapped = true;
+        }
+        window.addEventListener('popstate', clearChallengeSetup);
         document.addEventListener('click', function (e) {
             if (!window.__chCreating) return;   // normal solve: launchQuiz does its own save
             var t = e.target;
