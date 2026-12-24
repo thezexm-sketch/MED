@@ -25,12 +25,12 @@ import {
     var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     var MAX_PLAYERS = 5;
     var START_DELAY_MS = 5000;
-    var LOBBY_POLL_MS = 4000;
-    var LOBBY_MAX_POLLS = 90;
-    var BOARD_POLL_MS = 30000;
-    var BOARD_MAX_POLLS = 12;
-    var FINISH_POLL_MS = 5000;
-    var FINISH_POLL_TRIES = 12;
+    var LOBBY_POLL_MS = 20000;
+    var LOBBY_MAX_POLLS = 30;
+    var BOARD_POLL_MS = 120000;
+    var BOARD_MAX_POLLS = 5;
+    var FINISH_POLL_MS = 20000;
+    var FINISH_POLL_TRIES = 6;
     var EXPIRY_MS = 6 * 60 * 60 * 1000;
     var SOLVED_CAP = 800;
 
@@ -589,7 +589,7 @@ import {
                 else await guestCheckStart();
             } catch (e) { console.warn('[challenge] lobby poll', e); }
             if (st.started) return;
-            lobbyPoll(slow ? 15000 : LOBBY_POLL_MS);
+            lobbyPoll(slow ? 60000 : LOBBY_POLL_MS);
         }, delay || LOBBY_POLL_MS);
     }
 
@@ -821,6 +821,7 @@ import {
         if (window.loadQuestion) window.loadQuestion();
         var old = $('ch-result'); if (old) old.remove();
         renderBar();
+        try { await refreshBoard(); renderBar(); } catch (e) { }
         boardPoll();
         } catch (e) {
             console.warn('[challenge] start', e);
@@ -852,6 +853,17 @@ import {
     function renderBar() {
         var bar = $('ch-bar');
         if (!bar) return;
+        if (!bar.__chTap) {
+            bar.__chTap = true;
+            bar.style.cursor = 'pointer';
+            bar.title = 'Tap to refresh the live board';
+            bar.addEventListener('click', async function () {
+                if (bar.__chBusy) return;
+                bar.__chBusy = true;
+                try { await refreshBoard(); renderBar(); } catch (e) { }
+                bar.__chBusy = false;
+            });
+        }
         var total = st.myTotal || (st.cfg && st.cfg.count) || 0;
         var rows = boardRows();
         rows.sort(function (a, b) { return (b.done ? 1 : 0) - (a.done ? 1 : 0) || (b.prog || 0) - (a.prog || 0); });
